@@ -388,7 +388,6 @@ dialog.index,dialog.scheme{width:min(980px,94%)}
  .readlist.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;column-gap:16px;row-gap:0;padding-bottom:2px}
  .readlist.many button{gap:8px;justify-self:start;padding:7px 0 9px;flex-wrap:wrap;row-gap:1px}
  .readlist.many .ipa{font-size:17px}
- .readlist.many button>span:last-child{white-space:nowrap}
  .ev-head{row-gap:7px}
  .ev-head .sense{padding-left:11px}
 }
@@ -708,6 +707,8 @@ dialog{border-radius:5px}
 .readlist button{font-size:16px;min-height:52px;padding:4px 0 13px;gap:10px}
 .readlist button[aria-pressed=true]{font-weight:500}
 .readlist .ipa{font-size:21px}
+.read-sense{line-height:1.5;text-wrap:pretty;overflow-wrap:anywhere}
+.read-sense small{margin-inline-start:.42em;font-size:.8em;color:inherit;white-space:nowrap}
 .panel-row{padding-top:clamp(28px,4.2vh,42px);border-color:var(--detail);margin-bottom:12px}
 .panel-row h3{font-size:19px;letter-spacing:.04em;gap:10px}
 .panel-row .num{font-size:14px;color:var(--muted)}
@@ -800,6 +801,7 @@ dialog{border-radius:8px;border-color:var(--quiet)}
  .readlist{gap:4px 19px}
  .readlist button{font-size:14px;gap:7px;min-height:44px;padding-block:6px 10px;flex-wrap:wrap;row-gap:1px}
  .readlist.many{padding-bottom:0}
+ .readlist.many button{align-content:flex-start}
  .panel-row{padding-top:22px}
  .panel-row h3{font-size:17px}
  .panel-row .num{font-size:14px}
@@ -1299,9 +1301,9 @@ dialog.picker{width:min(520px,94vw);--pad:29px;border-radius:12px}
 .pick-why a{font-size:13px}
 .picker .options{display:grid;border-block:1px solid var(--quiet);padding-block:6px}
 .read-option{padding:13px 12px;gap:18px;justify-content:space-between;text-align:left;border-radius:6px}
-.read-option .opt-start{display:flex;min-width:116px;flex-direction:column;gap:4px;line-height:1.48}
+.read-option .opt-start{min-width:116px;line-height:1.48}
 .read-option .ipa{font-size:21px;color:var(--ink);font-weight:500}
-.read-option small{font-size:13px;color:var(--muted)}
+.read-option small{margin-inline-start:.42em;font-size:13px;color:var(--muted);white-space:nowrap}
 .read-option .opt-label{flex:1;font-size:15px;line-height:1.6;color:var(--text);overflow-wrap:anywhere}
 .read-option .opt-check{flex:none;width:18px}
 .read-option [class=opt-check] svg{stroke-width:2}

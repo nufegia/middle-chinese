@@ -16,6 +16,7 @@ const doc={getElementById:id=>id==='data'?{textContent:payload}:{},addEventListe
 const scope={document:doc};
 vm.runInNewContext(engine+`
 globalThis.reader={W,T,X,G,I,Q,readPlan,modernOf,entryKey,findKey,profile,annotate,readingOf,optionsFor,
+ M,V,H,Z,raw,bookHeads,cut,rhymeList,readingSense,labelForOption,
  setReading,preserveChoices,asText,asTable,readingFields,wordSources,dictionarySources,
  getArchiveRows,examplesIndex,recordPaths,fullGloss,head,lineNo,D,N,E};
 }
@@ -48,6 +49,49 @@ assert.equal(merged[1].choice.w,'髮');
 assert.equal(merged[4].choice.w,'發');
 assert.notEqual(merged[1].choice.j,merged[4].choice.j);
 
+// 簡繁合併、借音和同音異字都要核對到字次。切語仍保留在音韻資料與書證中。
+{
+ const glyphs=new Set([...a.raw.keys(),...a.bookHeads.keys(),...[a.M,a.V,a.H,a.Z,W.extra].flatMap(Object.keys)]);
+ let forms=0,paths=0,tabs=0,unclear=0;
+ for(const z of glyphs){
+  const ref=profile(z),dict=W.senses[z];
+  if(ref.paths.length<2){assert.equal(dict,undefined,z);continue}
+  forms++;
+  assert(dict,z);
+  assert.equal(Object.keys(dict).length,ref.paths.length,z);
+  const nav=a.rhymeList(ref.list[0].i,ref.list);
+  if(ref.list.length===1)assert.equal(nav,'',z);
+  else{
+   tabs+=ref.list.length;
+   assert.equal(nav.match(/data-read=/g)?.length,ref.list.length,z);
+   assert.equal(nav.match(/aria-pressed="true"/g)?.length,1,z);
+  }
+  for(const p of ref.paths){
+   const s=a.readingSense(p),key=z+' '+entryKey(p),fq=a.cut(p.i);
+   assert(s&&s===s.trim()&&Array.from(s).length<=10,key);
+   assert.doesNotMatch(s,/反切|切語|直音|小韻|索引|上同|同上|字表收錄|前版|舊版|…/u,key);
+   const label=a.labelForOption(p,{z,ref,auto:ref.paths[0]});
+   assert(label.includes(s)&&!label.includes(fq),key);
+   if(nav){
+    const button=nav.split('data-read="'+p.i+'"')[1].split('</button>')[0];
+    assert(button.includes(s)&&!button.includes(fq),key);
+   }
+   if(s==='古義未詳')unclear++;
+   paths++;
+  }
+ }
+ assert.equal(forms,Object.keys(W.senses).length);
+ for(const [z,expect]of Object.entries({
+  别:['離別','辨別','彆扭'],別:['離別','辨別'],行:['行走','行列','行輩','品行'],
+  发:['發起、發出','頭髮'],生:['生長','雞生卵'],樂:['喜樂','愛好','音樂']
+ }))assert.deepEqual(Array.from(profile(z).paths,a.readingSense),expect,z);
+ assert.equal(W.senses['杆'][517001],'欄杆');
+ assert.equal(W.senses['干'][517001],'干犯、兵器');
+ assert.equal(W.senses['蕩'][1841001],'簡易');
+ assert.match(a.rhymeList('0',profile('笈').list),/書箱<small>又讀/);
+ console.log('選讀短釋',forms,'字形',paths,'條',tabs,'個切換標籤，古義未詳',unclear,'條');
+}
+
 // 測例格式為字頭與小韻次序。同音異字可在次序後加「.字頭」。
 
 let cases=0,marks=0;
@@ -67,6 +111,8 @@ function check(text,chars){
  cases++;
 }
 check('银行行长步行回家，向我们打招呼。',{行:[852,852,887],长:[1826]});
+check('离别、辨别、别扭。',{别:[3517,3519,'2397.彆']});
+check('離別、辨別、分別多年。',{別:[3517,3519,3517]});
 check('這位銀行行長步行去銀行，路過一行白鷺。',{行:[852,852,887,852,852],長:[1826]});
 check('一行人沿著河岸走，寫下一行字。',{行:[887,852]});
 check('一目十行、一言一行、品行、行輩、行人。',{行:[852,2957,2957,2927,887]});
@@ -334,7 +380,13 @@ for(const [wd,entries]of Object.entries(W.fixed)){
    const row=b.rows[pos],p=row.choice;
    const same=row.z==='為'&&p.w==='為'&&id===89001&&entryKey(p)===89002;
    assert(entryKey(p)===id||same,word+' '+row.z);
-   if(other)assert.equal(p.z,other);
+   if(other){
+    assert.equal(p.z,other);
+    for(const opt of optionsFor(row)){
+     const title=a.labelForOption(opt,row);
+     assert(title&&!title.includes(a.cut(opt.i))&&!title.includes('小韻'),word);
+    }
+   }
    const note=W.notes[n];
    assert(note&&(!note[1]||W.sources[note[1]]),word);
   }

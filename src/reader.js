@@ -184,7 +184,11 @@ const displayTokens=tokens=>tokens.map(z=>z===special?'\ue000':z).join('');
 // 逐位選讀。字形歸併只用來查詞，輸出讀音一律回到實際字次。
 // A numeric reading key is 1000 * 小韻次序 + 字次序. Book supplements retain b-keys.
 const entryKey=p=>Q[p.i]?p.i:(+p.i)*1000+Number(p.j);
-const senseOf=p=>W.labels[entryKey(p)]||modernOf(p)[3]||p.m.sense||'';
+// 一個字次可供幾個字借音。短釋須同時對上查詢字形和字次，不能借用定位字的義項。
+const readingSense=p=>W.senses[p.z]?.[entryKey(p)]||'';
+const groupSense=paths=>unique(paths.map(readingSense)).join('、');
+const senseOf=p=>p.m.use?.word||(!p.m.proxy&&p.v!=='擬讀'?W.labels[entryKey(p)]:'')||
+ modernOf(p)[3]||p.m.sense||'';
 const dictCache=new Map();
 function profile(z){
  if(dictCache.has(z))return dictCache.get(z);
@@ -597,17 +601,22 @@ function show(query=null,route=location.hash){
  layout(home?'home':'single',displayTokens(tokens));
  $('results').innerHTML=home?'':render(selected);
  document.title=(home?'':z+(selected?' ['+selected.a.ipa+']':'')+' · ')+'中古漢語';
- $('announce').textContent=home?'中古漢語':selected?z+'，'+cut(state.i)+'，'+selected.a.ipa+'，'+state.nsounds+' 種讀音。':'未找到讀音。';
+ $('announce').textContent=home?'中古漢語':selected?[z,selected.a.ipa,groupSense(selected.paths),state.nsounds+' 種讀音。'].filter(Boolean).join('，'):'未找到讀音。';
  finishNavigation();
 }
 
 
-function rhymeList(sel){
- if(state.list.length<2)return '';
- return `<nav class="readlist ${state.list.length>2?'many':''}" aria-label="切換中古讀音">${state.list.map(({i,paths,a})=>{
-  const p=paths[0], def=senseOf(p);
-  const label=def&&!state.list.some(g=>g.i!==i&&senseOf(g.paths[0])===def)?def:cut(i);
-  return `<button type="button" data-read="${i}" aria-pressed="${sel===i}" aria-label="${esc(a.rh+(Q[i]?'補讀 ':'小韻 ')+cut(i)+' '+a.ipa+' '+label)}">${ipa(a.ipa)}<span>${esc(label)}</span></button>`;
+function senseTag(label,seen){
+ const again=seen.has(label)&&!label.includes('未詳');
+ seen.add(label);
+ return esc(label)+(again?'<small>又讀</small>':'');
+}
+function rhymeList(sel,list=state.list){
+ if(list.length<2)return '';
+ const seen=new Set();
+ return `<nav class="readlist ${list.length>2?'many':''}" aria-label="切換中古讀音">${list.map(({i,paths,a})=>{
+  // 同一小韻可以收幾個字形。換讀時保留各條的義項，異讀也不退回切語。
+  return `<button type="button" data-read="${i}" aria-pressed="${sel===i}">${ipa(a.ipa)}<span class="read-sense">${senseTag(groupSense(paths),seen)}</span></button>`;
  }).join('')}</nav>`;
 }
 function properties(a){
@@ -675,7 +684,7 @@ function evidence(p,k){
  return `<article class="evidence" id="entry-${p.id}" data-entry="${p.id}">
  <div class="ev-head"><div class="sequence">${pathTitle(p)}</div>
  <span class="grade ${p.v==='擬讀'||p.v==='待核'?'attention':''}">${esc(kind)}</span>
- ${sense?`<span class="sense">${esc(sense)}</span>`:''}</div>
+ ${sense&&!/^(別讀|又讀|古直音|義未詳)$/u.test(sense)?`<span class="sense">${esc(sense)}</span>`:''}</div>
  ${detail?`<p class="clue">${esc(detail)}</p>`:''}
  ${rare?`<p class="clue">${rare}</p>`:''}
  ${glossBlock(p)}
@@ -800,8 +809,8 @@ function positionInfo(row,source=false,proof=false){
  const [reason,key]=W.notes[cue.note]||[];
  const refs=wordSources(row);
  const citation=source&&key?lex(W.sources[key][1],W.sources[key][0]):source&&!proof&&refs.length?(refs.length>1?' · 詞典互校':' · 詞典搭配'):'';
- const short=reason?.replace(/。$/u,'')||senseOf(p);
- const text=short&&short!==cue.text?esc(short):esc(cut(p.i));
+ const short=reason?.replace(/。$/u,'');
+ const text=short&&normalizeWord(short)!==normalizeWord(cue.text)?esc(short):'';
  return `<b>「${esc(cue.text)}」</b>${text}${citation}`;
 }
 function glyphInLine(row){
@@ -813,7 +822,7 @@ function cellFor(row,k){
  const label=`第 ${k+1} 字，${row.z}，${phon||'未收'}${manual?'，已調整':poly?'，多音':''}`;
  const pitch=phon.match(/^(.*?)([˥˦˧˨˩]+)$/);
  const mark=phon?(pitch?esc(pitch[1])+'<span class="pitch">'+pitch[2]+'</span>':esc(phon)):'—';
- const title=row.choice?[row.cue?.text,cut(row.choice.i),manual?'手動':poly?'選讀':'查字'].filter(Boolean).join(' · '):'字表未收';
+ const title=row.choice?[(!manual&&row.cue?.text)||readingSense(row.choice),manual?'手動':poly?'選讀':'查字'].filter(Boolean).join(' · '):'字表未收';
  return `<button type="button" class="syllable${manual?' manual':''}${poly?' poly':''}${!phon?' gap':''}" data-index-char="${k}" aria-label="${esc(label)}" title="${esc(title)}" aria-pressed="${k===activePick||(activePick<0&&singleLine(book)&&state.index===k)}"><span class="han">${glyphInLine(row)}</span><span class="ipa" dir="ltr">${mark}</span></button>`;
 }
 function metrical(b,start,end){
@@ -949,9 +958,11 @@ function changePage(dir){
  $('reader').scrollIntoView({block:'start'});releaseFocus();rememberReader();saveReader();
 }
 function labelForOption(p,row){
- if(p===row.auto&&row.cue?.other&&row.z!==p.z)return '讀作「'+p.z+'」';
- const top=senseOf(p);
- let tag=p.w!==row.z&&optionsFor(row).some(v=>v.w!==p.w)?'「'+p.w+'」':'';
+ const top=readingSense(p)||senseOf(p);
+ if(p===row.auto&&row.cue?.other&&row.z!==p.z)return top.includes(p.z)?top:'「'+p.z+'」'+top;
+ // 同音合併字仍能按字形切換，如「发」的「發」與「髮」。
+ const shared=row.ref.list.find(g=>g.i===p.i)?.paths.length>1;
+ const tag=shared&&!p.m.proxy&&p.w!==row.z&&!top.includes(p.w)?'「'+p.w+'」':'';
  if(top)return tag+top;
  const gloss=Q[p.i]?'':fullGloss(p.i,p.j).replace(/^(\[|上同（.{1,3}‧|同上（.{1,3}‧)/u,'').split(/[（〔〗。；，、」]/)[0];
  if(p.v==='擬讀'||p.m.proxy)return '借「'+p.w+'」音';
@@ -1009,11 +1020,12 @@ function openPick(k,review=false){
  const next=review?(reviewQueue[stage+1]??-1):k+1,prev=review?(reviewQueue[stage-1]??-1):k-1;
  const step=(pos,left)=>`<button type="button" class="step" data-pick-go="${pos}" ${(pos<0||pos===k||pos>=n)?'disabled':''} aria-label="${left?'上一':'下一'}${review?'多音字':'字'}">${icon(left?'left':'right')}</button>`;
  const navigation=`<div class="neighbour-nav">${step(prev,true)}${contextWindow(k)}${step(next,false)}</div>`;
+ const seen=new Set();
  const readings=paths.map((v,j)=>{
   const on=e(v),a=toneRow(v.i),desc=labelForOption(v,r);
   return `<button type="button" class="read-option" aria-pressed="${on}" data-pos-read="${j}">
-  <span class="opt-start">${ipa(a[0])}<small>${esc(cut(v.i))}</small></span>
-  <span class="opt-label">${esc(desc)}${v.v==='擬讀'?' <small>擬讀</small>':''}</span>
+  <span class="opt-start">${ipa(a[0])}</span>
+  <span class="opt-label">${senseTag(desc,seen)}${v.v==='擬讀'?'<small>擬讀</small>':''}</span>
   <span class="opt-check">${on?icon('check'):''}</span></button>`;
  }).join('');
  const present=p?`<div class="pick-why">${positionInfo(r,true)}${manual?' <button type="button" data-restore>恢復選讀</button>':''}</div>
@@ -1029,7 +1041,7 @@ function chooseForPosition(j){
  if(!setReading(row,choice))return;
  const top=$('sheetBody').scrollTop;
  displayUpdated(activePick);openPick(activePick,checking);$('sheetBody').scrollTop=top;
- $('announce').textContent=row.z+' 已選 '+cut(choice.i)+' '+readingOf(row);
+ $('announce').textContent=row.z+' 已選 '+readingOf(row)+' '+labelForOption(choice,row);
 }
 function closePick(){
  if(activePick<0)return;
@@ -2168,7 +2180,7 @@ function openRecord(key,k=0){
  const paths=recordPaths(row,section),p=paths[k];if(!p)return;
  archiveParts=[row,p];
  const tab=paths.length>1?`<div class="arc-readings" role="group" aria-label="按義核對">${paths.map((part,n)=>{
-  const s=part.m.sense||modernOf(part)[3]||part.m.cut&&part.m.cut+'切'||cut(part.i);
+  const s=readingSense(part)||senseOf(part);
   return `<button type="button" data-arc-record="${key}" data-path="${n}" aria-pressed="${n===k}">${esc(n===0&&caseNameOverrides[row.z]||s)}<span>${part.v}</span></button>`
  }).join('')}</div>`:'';
  const label=section==='terms'?row.word:section==='notes'?'校勘記':section==='modern'?'今音對讀':'疑字考證';
