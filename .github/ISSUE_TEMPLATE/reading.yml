@@ -1,0 +1,31 @@
+name: 字音與書證勘誤
+description: 指出一個需要改讀或補證的字、詞或字條。
+title: "勘誤 · "
+body:
+  - type: textarea
+    id: original
+    attributes:
+      label: 原句與字位
+      description: 保留原來的字形，指出是哪一次出現。請勿貼入私人資料。
+      placeholder: 一行人寫下一行字。第 7 字「行」。
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: 畫面目前顯示什麼
+      description: 可貼上「預覽與匯出」中相應的逐字明細，或寫出小韻及反切。
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: 建議的讀法或修訂
+      description: 請說明所取的字義、字形或音類。拿不準時也可以只描述疑點。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 可以查回去的材料
+      description: 書名、版本、卷頁、反切、直音、字典連結或與此相對的詞例。

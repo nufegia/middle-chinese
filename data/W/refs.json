@@ -1,0 +1,8 @@
+[
+["詞語拼音","https://github.com/mozillazg/phrase-pinyin-data/blob/99b9fa87503f6598c94dd7c083c170b71675410b/large_pinyin.txt"],
+["小麥注音","https://github.com/openvanilla/McBopomofo/blob/be42b296b2c1b1b88af8d5cc16592ea4b02a35c7/Source/Data/BPMFMappings.txt"],
+["粵語詞表","https://github.com/CanCLID/rime-cantonese-upstream/blob/be63f55cd92ec1703ceb50de0713013d0a01cab8/word.csv"],
+["OpenCC 字形","https://github.com/BYVoid/OpenCC/blob/a5180266ceec7881fa10e487d4c49f513ba80d9f/data/dictionary/STPhrases.txt"],
+["粵語詞組","https://github.com/CanCLID/rime-cantonese-upstream/blob/be63f55cd92ec1703ceb50de0713013d0a01cab8/phrase.csv"],
+["詞語拼音","https://github.com/mozillazg/phrase-pinyin-data/blob/99b9fa87503f6598c94dd7c083c170b71675410b/pinyin.txt"]
+]

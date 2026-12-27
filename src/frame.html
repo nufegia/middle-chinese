@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbf8f1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="description" content="查《廣韻》小韻、反切與中古擬音，按詞義為詩文逐字注音，核對書證並匯出音標。">
+<title>中古漢語</title>
+<script>
+(()=>{try{const t=localStorage.getItem('guangyun.appearance');
+ if(t==='light'||t==='dark')document.documentElement.dataset.appearance=t}catch{}})()
+</script>
+<link rel="icon" href="data:,">
+<style id="fonts">@@GUANGYUN_FONTS_CSS@@</style>
+<style>@@GUANGYUN_LAYOUT_CSS@@</style>
+</head>
+<body class="home">
+<div id="page">
+<header id="top" class="frame">
+  <button id="home" type="button" class="brand" data-home aria-label="中古漢語首頁">中古漢語</button>
+  <div id="topSearch">
+    <div id="welcome"><h1 id="title">中古漢語</h1></div>
+    <div id="mainSearch">
+      <form role="search" id="search" autocomplete="off">
+        <svg class="magnifier" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <textarea rows="1" name="q" id="q" aria-label="查字或整段注音" placeholder="輸入漢字，或貼上整段文字注音" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off"></textarea>
+        <button id="clear" type="button" title="清空" aria-label="清空輸入" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </form>
+      <p id="queryHint" role="status" hidden>請輸入漢字或 Unicode 碼位，如 U+884C。</p>
+    </div>
+    <div id="examples" role="group" aria-label="查字和詩文示例">
+      <div class="sample-words">
+        <span>示例</span>
+        <button type="button" data-sample="glyph"></button>
+        <button type="button" data-sample="word"></button>
+        <button type="button" data-contents aria-haspopup="dialog">全部篇目</button>
+        <button type="button" data-shuffle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L4 9m0-5v5h5M4 14a8 8 0 0 0 14 3l2-2m0 5v-5h-5"/></svg>換一組</button>
+      </div>
+      <div class="sample-lines" aria-live="polite" aria-atomic="true">
+        <button type="button" data-sample="verse"></button>
+        <button type="button" data-sample="prose"></button>
+      </div>
+    </div>
+  </div>
+
+  <nav aria-label="查閱工具">
+    <button type="button" data-catalog aria-haspopup="dialog" class="top-index" aria-label="字表索引">字表<span>索引</span></button>
+    <button type="button" class="archive-top" data-archive="cases">考證檔案</button>
+    <button type="button" data-doc="scheme" aria-haspopup="dialog">擬音方案</button>
+    <button type="button" data-doc="sources" aria-haspopup="dialog">資料來源</button>
+    <div id="appearance">
+      <button type="button" id="mode" aria-expanded="false" aria-label="外觀" aria-controls="palette"><span aria-hidden="true"></span></button>
+      <div id="palette" role="group" aria-label="外觀" hidden>
+        <button type="button" data-theme="auto">跟隨系統</button>
+        <button type="button" data-theme="light">淺色</button>
+        <button type="button" data-theme="dark">深色</button>
+      </div>
+    </div>
+  </nav>
+</header>
+<main id="main" class="frame">
+  <nav id="homeArchive" aria-label="索引與考證">
+    <button type="button" data-catalog aria-haspopup="dialog">字表索引<span>3,874 小韻 · 8,105 字</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    <button type="button" data-archive="cases">考證檔案<span>417 字專考 · 詞例選讀</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </nav>
+  <button id="backToText" type="button" data-back-text hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>返回注音<span id="backName"></span></button>
+  <section id="reader" aria-label="逐字注音" hidden></section>
+
+
+  <div id="results" hidden></div>
+  <section id="archive" aria-labelledby="archive-title" hidden></section>
+</main>
+
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-header">
+    <h2 id="sheetTitle"></h2>
+    <button type="button" class="close" data-close aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="sheet-inner" id="sheetBody"></div>
+</dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<template id="scheme">@@GUANGYUN_SCHEME_HTML@@</template>
+<template id="sources">@@GUANGYUN_SOURCES_HTML@@</template>
+<script id="data" type="application/json">@@GUANGYUN_DATA@@</script>
+<script>@@GUANGYUN_READER_JS@@</script>
+</body>
+</html>

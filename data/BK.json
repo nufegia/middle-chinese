@@ -1,0 +1,14 @@
+{
+"57": ["集韻","https://github.com/kanripo/KR1j0057/blob/17674413224bd1fb54efaac2a865d2bf03be7133/KR1j0057_"],
+"64": ["五音集韻","https://github.com/kanripo/KR1j0064/blob/fc8ffda2386d2b0809b044fb2fff9c595990bec1/KR1j0064_"],
+"65": ["古今韻會舉要","https://github.com/kanripo/KR1j0065/blob/40025c79b959ec23010d411678ec6eb614bf6519/KR1j0065_"],
+"90": ["中原音韻","https://github.com/nk2028/zhongyuan-data/blob/876fbd7ba2f4bd208c9b69f147f2d89b82a0f0cf/中原音韻.tsv"],
+"157": ["集韻","https://github.com/osfans/jiyun/blob/a8f1c2567587bff5114fe4c26216b3691a9a6abc/"],
+"61": ["增修互註禮部韻略","https://github.com/kanripo/KR1j0061/blob/a29a9a08eb6df16e9fadaa9602d4a85827cd612b/KR1j0061_"],
+"22": ["重修玉篇","https://github.com/kanripo/KR1j0022/blob/fd2d5e6590ca6dc59c32086f0d93e496b1078c5b/KR1j0022_"],
+"36": ["龍龕手鑑","https://github.com/kanripo/KR1j0036/blob/fdfcba6e6bdf38f2d05c84be89dc6876d43262e1/KR1j0036_"],
+"29": ["類篇","https://github.com/kanripo/KR1j0029/blob/c147a293ec2025c6ada925fd124741939df646f1/KR1j0029_"],
+"48": ["御定康熙字典","https://github.com/kanripo/KR1j0048/blob/054af958de99ac3193c295c05ac172d910fbc9fc/KR1j0048_"],
+"56": ["玉篇","https://github.com/kanripo/KR1j0056/blob/3fa30746a4ea168722494bd80930a90b03f9a2c1/KR1j0056_"],
+"68": ["洪武正韻","https://github.com/kanripo/KR1j0068/blob/41bc2403115e1a97be99c3a531604ba28f2310d9/KR1j0068_"]
+}

@@ -1,0 +1,15 @@
+name: 網頁問題與功能建議
+description: 回報顯示、查詢、校讀、匯出或離線使用的問題。
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 想完成的事情及實際遇到的情況
+      description: 歡迎提供一個能重現問題的短例。請不要上傳私人文本。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 系統、瀏覽器與版本
+      placeholder: iPhone、Safari、線上版

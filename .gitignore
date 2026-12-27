@@ -1,0 +1,12 @@
+# 本機校對底本與舊的單頁成品不隨程式碼散布
+/字表.csv
+/中古漢語查字.html
+/AGENTS.md
+/dist/
+/work/
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.playwright-cli/
