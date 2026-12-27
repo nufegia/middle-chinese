@@ -736,7 +736,7 @@ function render(group){
  <section class="proof-block" aria-labelledby="ev-title">
  <div class="row-title"><h3 id="ev-title">證據鏈${paths.length>1?'<span class="num">'+paths.length+'</span>':''}</h3>
  <button type="button" class="text-action" data-plan>擬音推導${icon('right')}</button></div>
- ${ordered.map(evidence).join('')}</section>
+ ${ordered.map(evidence).join('')}${reviewLink(z)}</section>
  <aside>${cohort(i,paths)}${related(z)}
  ${multi?`<p class="counts">${state.nsounds} 種帶調讀音 · ${state.list.filter(g=>!Q[g.i]).length} 個小韻${state.list.some(g=>Q[g.i])?' · '+state.list.filter(g=>Q[g.i]).length+' 條補讀':''}</p>`:''}</aside>
  </div>`;
@@ -1781,8 +1781,21 @@ function selectedExpressions(){
 }
 const examplesIndex=selectedExpressions();
 
+const reviewNames={witness:'有據可釋',proposal:'用例參讀',sound:'有音無訓',index:'僅列索引'};
+// 同一條書證只存一次。辨析按字頭和字次取用，未收的索引不參與正文選讀。
+const reviewByForm=new Map();
+for(const item of W.reviews){
+ for(const z of unique([item.z,...charsOf(M[item.z])]))push(reviewByForm,z,item);
+}
+function reviewLink(z){
+ const items=reviewByForm.get(z);
+ if(!items)return '';
+ const detail=items.length===1&&items[0].status==='index'?items[0].title:'';
+ return `<button type="button" class="text-action review-link" data-archive="readings" data-query="${esc(z)}">異讀辨析${detail?' · '+esc(detail):''}${icon('right')}</button>`;
+}
 const tabDefs={
  cases:['疑字考證',caseNames.length,'字','查字、繁體、書名或切語'],
+ readings:['異讀辨析',W.reviews.length,'條','查字、詞例、書名或切語'],
  notes:['廣韻校勘',Object.keys(N).length,'條','查字頭、釋文或反切'],
  modern:['今音對讀',Object.keys(R).length,'條','查漢字、反切、拼音或粵拼'],
  terms:['詞例選讀',examplesIndex.length+W.crossSites+W.soloSites,'例','查字詞、義項或反切']
@@ -1852,6 +1865,13 @@ function usageEvidence(p){
 }
 
 const facets={
+ readings:[
+ ['all','全部異讀','核對字頭、切語與用例。繁簡共用一條書證，點開可查原文和取捨。'],
+ ['witness',reviewNames.witness,'字書明示訓義或異寫。按具體字次列出不同版本的記載。'],
+ ['proposal',reviewNames.proposal,'用例可供辨讀，字音與詞義的配合仍有推考。逐條說明所據與異說。'],
+ ['sound',reviewNames.sound,'字書只留下音注。保留讀音，分開列出今用詞義。'],
+ ['index',reviewNames.index,'反切索引有記載，所核版本未能證成這個字的讀法。可查原切與核對結果，不列入選讀。']
+ ],
  cases:[
  ['all','全部疑字','按首選義項計，'+totalBetter+' 字可據字書定讀，'+totalDraft+' 字按今用借讀。'],
  ['attested','另有依據','1 字見於《廣韻》，67 字可對應小韻，10 字按反切補讀。'],
@@ -1910,7 +1930,16 @@ const caseNameOverrides={'妞':'小女孩','铆':'鉚接','羧':'化學用字','
 function getArchiveRows(section){
  if(archiveCache[section])return archiveCache[section];
  const rows=[],pushed=(row,parts)=>{row.key=String(rows.length);row.search=normKey(parts.filter(Boolean).join('|'));rows.push(row)};
- if(section==='cases'){
+ if(section==='readings'){
+  for(const item of W.reviews){
+   const {z,status,key}=item,alias=stdName(z);
+   const p=status==='index'?null:profile(z).paths.find(x=>String(entryKey(x))===key);
+   const i=p?.i||key.slice(0,-3),sense=p?readingSense(p):item.title,text=p?.n||item.note;
+   const grade=reviewNames[status],meta=p?.m||item;
+   pushed({z,alias,i,p,item,sense,text,grade,tags:[status]},
+    [z,...alias,grade,sense,text,p?.w,p?.s,cut(i),meta.fq,meta.cut,sourceNames(meta),p&&toneRow(i)[0]]);
+  }
+ }else if(section==='cases'){
   for(const z of caseNames){
    const [tested,verdict]=E[z],m=M[z],list=m[5],a=list[0],[i,w,k,v,s,n]=a,o=a[10],sub=subjectOf.get(z),alias=stdName(z);
    const sense=caseNameOverrides[z]||o.sense||o.r?.[3]||'';
@@ -2103,6 +2132,10 @@ function arcItem(row,section){
  const open=`<button type="button" class="arc-item ${section}-row" data-arc-record="${key}">`;
  const end=`<span class="turn">${icon('right')}</span></button>`;
  const main=`<span class="arc-char">${fontGlyph(z)}</span>`;
+ if(section==='readings'){
+  const value=row.p?ipa(toneRow(i)[0]):esc(row.item.fq)+'切';
+  return open+main+`<span class="arc-brief"><span class="arc-definition">${esc(sense)}<span class="arc-at">${value}</span></span><span class="arc-line">${esc(text)}</span></span><span class="arc-grade">${esc(grade)}</span>`+end;
+ }
  if(section==='cases'){
   const t=subjectOf.get(z), alternate=otherEvidence(z);
   const guide=t?`${esc(sense||t[1])}${alternate?'<span class="has-other">另讀有據</span>':''}`:esc(sense);
@@ -2167,6 +2200,7 @@ function movePage(page){
 }
 function recordPaths(row,section){
  const {z,i,j,w}=row;
+ if(section==='readings')return row.p?[row.p]:[];
  if(section==='cases'){
   const all=lookup(z).list.flatMap(a=>a.paths);
   return M[z][5].map(a=>all.find(p=>p.i===a[0]&&p.w===a[1])).filter(Boolean);
@@ -2177,13 +2211,22 @@ function recordPaths(row,section){
 }
 function openRecord(key,k=0){
  const section=archiveState.section,row=archiveRows[+key];if(!row)return;
+ if(section==='readings'&&!row.p){
+  const {z,i,item}=row;
+  archiveParts=[row,null];
+  const top=`<div class="arc-proof"><div class="arc-dest"><strong>${esc(item.title)}</strong><button class="text-action" type="button" data-arc-jump>查看字頁${icon('arrow')}</button></div></div>`;
+  const refs=external([unihan(item.indexAt,'Unihan · '+item.indexAt),...item.urls.map(([name,url])=>lex(url,name))]);
+  const facts=`<p>Unihan 反切索引在「${esc(item.indexAt)}」下列${esc(item.fq)}切，對應第 ${i} 小韻「${fontGlyph(X[i][1])}」。</p>`;
+  modal(z+' · 異讀辨析',top+seg('未列入選讀',`<p>${esc(item.note)}</p>`)+seg('核對索引與版本',facts+refs+item.bk.map(bookRef).join('')),'reading dossier');
+  return;
+ }
  const paths=recordPaths(row,section),p=paths[k];if(!p)return;
  archiveParts=[row,p];
  const tab=paths.length>1?`<div class="arc-readings" role="group" aria-label="按義核對">${paths.map((part,n)=>{
   const s=readingSense(part)||senseOf(part);
   return `<button type="button" data-arc-record="${key}" data-path="${n}" aria-pressed="${n===k}">${esc(n===0&&caseNameOverrides[row.z]||s)}<span>${part.v}</span></button>`
  }).join('')}</div>`:'';
- const label=section==='terms'?row.word:section==='notes'?'校勘記':section==='modern'?'今音對讀':'疑字考證';
+ const label=section==='terms'?row.word:section==='notes'?'校勘記':section==='modern'?'今音對讀':section==='readings'?row.grade:'疑字考證';
  const title=section==='terms'?row.word:`${row.z}　${label}`;
  const dictSources=row.dictionary?dictionarySources(row.word,row.pos):[];
  const summary=section==='cases'&&k===0?(p.m.use?'':row.verdict):section==='terms'?row.sense:section==='notes'?row.text:'';
@@ -2204,7 +2247,7 @@ function jumpToRecord(){
   if(!singleLine(b))openPick(row.pos);
   return;
  }
- go([row.z],0,p.i,p.j);
+ go([row.z],0,p?.i||'',p?.j||'');
 }
 function openEditorial(){
  const recognized=caseNames.filter(z=>!subjectOf.has(z));
@@ -2218,7 +2261,7 @@ function openEditorial(){
  <p>例如「餃」指水餃。《標準國音學生字典》注「音絞」，取古巧切。另有借「矯」的讀法，粵音與「餃」有別。</p>
  <div class="external">${sample('cases','字書依據','attested')}<button type="button" class="text-action" data-archive="cases" data-facet="pending" data-usage>今用依據${icon('right')}</button><button type="button" class="text-action" data-archive="cases" data-facet="compare">31 字借讀比選${icon('right')}</button></div>`)
  +seg('校勘與今音',`<p>逐條校對 ${count(rhymeNums.length)} 個小韻、${count(list.length)} 條釋義與擬音，參照 NK2028 校錄，疑處選查澤存堂本書影。</p><p>按各字義分列普通話、粵語，兩音俱列的有 ${count(paired)} 條。大陸規範字的首選義項中有 ${count(cov)} 字兩音俱列。</p>
- <div class="external">${sample('notes','字頭與釋文')}${sample('modern','今音對讀')}</div>`)
+ <div class="external">${sample('readings','異讀辨析')}${sample('notes','字頭與釋文')}${sample('modern','今音對讀')}</div>`)
  +seg('詞句注音',`<p>按原句、義項和字形選讀。譬如「一行字」是行列，「一行人」指同行者。字典搭配用於辨義，音標取自同一套擬音表。</p>
  <p>字書和選例共標出 ${count(examplesIndex.length)} 處。詞典索引含 ${count(W.nlex)} 個詞形，其中 ${count(W.crossSites)} 個字位可對照多份資料。拼音和注音同屬國語，OpenCC 只用於辨別字形。</p>
  <div class="external">${sample('terms','廣韻原詞','gy')}${sample('terms','詩文選讀','lines')}${sample('terms','詞典互校','aligned')}</div>`);
@@ -2421,7 +2464,7 @@ document.addEventListener('click',e=>{
  const d=t.dataset;
  if(!t.closest('#search'))cancelLive();
  if(readerAction(d,t))return;
- if('archive'in d)navigateArchive({section:d.archive,filter:d.facet||'all',view:'usage'in d?'usage':'matrix'in d?'matrix':null});
+ if('archive'in d)navigateArchive({section:d.archive,filter:d.facet||'all',query:d.query||'',view:'usage'in d?'usage':'matrix'in d?'matrix':null});
  else if('arcRecord'in d)openRecord(d.arcRecord,+d.path||0);
  else if('arcJump'in d)jumpToRecord();
  else if('arcFacet'in d)moveFilter(d.arcFacet);

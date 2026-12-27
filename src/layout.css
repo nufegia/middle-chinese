@@ -100,6 +100,7 @@ input::placeholder{opacity:1;color:var(--muted)}
 .text-action{font-size:13px;color:var(--accent);min-height:30px;white-space:nowrap;gap:4px}
 .text-action svg{width:14px;height:14px}
 .text-action:enabled:hover{color:var(--ink)}
+.review-link{margin-top:-8px;min-height:38px}
 .evidence{padding:23px 0 24px}
 .evidence+.evidence{border-top:1px solid var(--quiet)}
 .ev-head,.sequence,.ev-links,.external,.rhyme-header,.variants,.type,.equation{display:flex;flex-wrap:wrap;align-items:center}
@@ -906,6 +907,8 @@ dialog{border-radius:8px;border-color:var(--quiet)}
 .arc-definition{font-size:16px;color:var(--ink);line-height:1.65;font-weight:500}
 .arc-line{font-size:14.5px;line-height:1.82;color:var(--dim);margin-top:4px}
 .arc-at,.has-other{font-size:13px;font-weight:400;color:var(--muted);margin-left:16px}
+.readings-row .arc-at{display:inline-block;white-space:nowrap}
+.readings-row .arc-line{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .arc-grade{font-size:14px;white-space:nowrap;color:var(--accent)}
 .arc-grade.borrowed{color:var(--dim)}
 .turn{font-size:15px;color:var(--muted)}
@@ -939,6 +942,8 @@ dialog{border-radius:8px;border-color:var(--quiet)}
 .about-archive .external{gap:3px 22px}
 @media(max-width:1000px){
  #archive{--margin:29px;--rail:182px}
+ #arc-tabs{gap:0;justify-content:space-between}
+ #arc-tabs button{font-size:16px;gap:7px;white-space:nowrap}
  #arc-facets{padding-right:18px}
  #arc-facets button{font-size:14px}
  #arc-facets small{font-size:13px}
@@ -967,7 +972,6 @@ dialog{border-radius:8px;border-color:var(--quiet)}
  .archive-heading{margin:26px 0 10px}
  .archive-heading h1{font-size:28px}
  .archive-heading button{font-size:13.5px}
- #arc-tabs{gap:0;justify-content:space-between}
  #arc-tabs button{font-size:15px;gap:6px;min-height:42px;padding:8px 0 10px}
  #arc-tabs small{font-size:12.5px}
  .arc-preface{font-size:14px;margin:0 0 13px;line-height:1.85}
@@ -1000,8 +1004,9 @@ dialog{border-radius:8px;border-color:var(--quiet)}
  .arc-letters button{font-size:22px}
  .dossier .sheet-inner .arc-verdict{font-size:15px}
 }
+@media(max-width:620px){#arc-tabs small{display:none}}
 @media(max-width:540px){
- #arc-tabs small{display:none}
+ #arc-tabs button{font-size:clamp(12px,4vw,15px)}
  .arc-tools:has(.arc-switch) .arc-switch{grid-column:3}
  .arc-tools:has(.arc-switch):has(.arc-pager) .arc-switch{grid-row:3;grid-column:1/-1}
  .arc-tools:has(.arc-switch):has(.arc-pager) .arc-results{grid-row:4}
@@ -1032,7 +1037,6 @@ dialog{border-radius:8px;border-color:var(--quiet)}
  .terms-row .arc-at{display:block;margin-left:0}
 }
 @media(max-width:375px){
- #arc-tabs button{font-size:14px}
  .archive-heading{margin:22px 0 7px}
  .archive-heading h1{font-size:25px}
  .arc-item{column-gap:9px}

@@ -50,6 +50,19 @@
 
 例如 [蒲拜切](https://nufegia.github.io/middle-chinese/#憊/0/2485) 一組，「憊」「𤸶」同承病義，後面的「韛」「𣡖」說的是鼓風皮囊。若把「並同上」錯接到下一條，字義和今音對照都會受影響。可查 [校勘記錄](https://nufegia.github.io/middle-chinese/#archive/notes/all) 或 [NK2028 校錄原行](https://github.com/nk2028/tshet-uinh-data/blob/99fcf87c3b492d39959f19fb5c4cae8f37ae14e4/韻書/廣韻.csv#L16745-L16749)。
 
+### 分辨一個讀音究竟屬於哪個字義
+
+「榆樹」和「榆翟」的「榆」讀音不同。後者指王后的禮服。《古今韻會舉要》記「榆」或作「褕」，讀如「搖」。在網頁輸入 [榆樹與榆翟](https://nufegia.github.io/middle-chinese/#榆樹與榆翟/3)，點選第二個「榆」即可回查字書。
+
+[異讀辨析](https://nufegia.github.io/middle-chinese/#archive/readings/all) 將 31 條疑難讀法按繁簡共用書證合為 24 條。查單字時也可從「證據鏈」進入。
+
+| 書證 | 條數 | 例子與取捨 |
+| --- | ---: | --- |
+| [有據可釋](https://nufegia.github.io/middle-chinese/#archive/readings/witness) | 6 | 榆、檣、斟、笪、臼、鋰。按字次辨明本訓或異文。 |
+| [用例參讀](https://nufegia.github.io/middle-chinese/#archive/readings/proposal) | 7 | 咖、銣、潢。「箭銣」一例供三讀共參，經文未注音。 |
+| [有音無訓](https://nufegia.github.io/middle-chinese/#archive/readings/sound) | 4 | 泵、砵、鉮。「音碎」只記讀音，不能推出「破碎」義。 |
+| [僅列索引](https://nufegia.github.io/middle-chinese/#archive/readings/index) | 7 | 叮、母、呀、坦、唼、迺、窵。保留原切及版本核對結果，疑讀不參與選音。 |
+
 ### 把後出字的取捨攤開來看
 
 中國大陸 8,105 個規範字各有首選結果。遇到本義未見於《廣韻》的字，另查《集韻》《康熙字典》等字書，分辨反切、直音、異體與後起用法。專考的 [417 字](https://nufegia.github.io/middle-chinese/#archive/cases/all) 依首選義分為四類。
@@ -79,5 +92,5 @@
 ## 資料與參與方式
 
 - [小韻表](小韻表.csv) · [廣韻字表](廣韻字表.csv) · [通用規範漢字表](通用規範漢字表.csv)　25,333 計的是字次，同字不同讀法可出現多次。
-- [參與校訂與本機建置](CONTRIBUTING.md)　提供原句、字位及所據書證即可回報。自動測試核對多音字的全部切換標籤，另涵蓋 134 條句例、449 處指定讀音與相鄰詞界。這些數字表示測試範圍，無法換算成任意詩文的正確率。
+- [參與校訂與本機建置](CONTRIBUTING.md)　提供原句、字位及所據書證即可回報。自動測試核對多音字的全部切換標籤，另涵蓋 137 條句例、471 處指定讀音與相鄰詞界。這些數字表示測試範圍，無法換算成任意詩文的正確率。
 - [程式授權](LICENSE)採 MIT。專案原創文稿及考證採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，衍生詞例索引採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。校錄、字型、詞表各依[來源與授權](THIRD_PARTY_NOTICES.md)辦理。

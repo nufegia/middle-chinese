@@ -18,7 +18,7 @@ vm.runInNewContext(engine+`
 globalThis.reader={W,T,X,G,I,Q,readPlan,modernOf,entryKey,findKey,profile,annotate,readingOf,optionsFor,
  M,V,H,Z,raw,bookHeads,cut,rhymeList,readingSense,labelForOption,
  setReading,preserveChoices,asText,asTable,readingFields,wordSources,dictionarySources,
- getArchiveRows,examplesIndex,recordPaths,fullGloss,head,lineNo,D,N,E};
+ getArchiveRows,examplesIndex,recordPaths,reviewLink,arcItem,fullGloss,head,lineNo,D,N,E};
 }
 startReader(JSON.parse(document.getElementById("data").textContent));`,scope,{filename:'reader.js'});
 const a=scope.reader;
@@ -52,7 +52,7 @@ assert.notEqual(merged[1].choice.j,merged[4].choice.j);
 // 簡繁合併、借音和同音異字都要核對到字次。切語仍保留在音韻資料與書證中。
 {
  const glyphs=new Set([...a.raw.keys(),...a.bookHeads.keys(),...[a.M,a.V,a.H,a.Z,W.extra].flatMap(Object.keys)]);
- let forms=0,paths=0,tabs=0,unclear=0;
+ let forms=0,paths=0,tabs=0;
  for(const z of glyphs){
   const ref=profile(z),dict=W.senses[z];
   if(ref.paths.length<2){assert.equal(dict,undefined,z);continue}
@@ -76,7 +76,7 @@ assert.notEqual(merged[1].choice.j,merged[4].choice.j);
     const button=nav.split('data-read="'+p.i+'"')[1].split('</button>')[0];
     assert(button.includes(s)&&!button.includes(fq),key);
    }
-   if(s==='古義未詳')unclear++;
+   assert.notEqual(s,'古義未詳',key);
    paths++;
   }
  }
@@ -89,7 +89,39 @@ assert.notEqual(merged[1].choice.j,merged[4].choice.j);
  assert.equal(W.senses['干'][517001],'干犯、兵器');
  assert.equal(W.senses['蕩'][1841001],'簡易');
  assert.match(a.rhymeList('0',profile('笈').list),/書箱<small>又讀/);
- console.log('選讀短釋',forms,'字形',paths,'條',tabs,'個切換標籤，古義未詳',unclear,'條');
+ console.log('選讀短釋',forms,'字形',paths,'條',tabs,'個切換標籤');
+}
+
+// 用字條鍵核對繁簡共用的辨析。索引疑讀可回查，不能再由異體或詞例帶回選讀。
+{
+ const records=a.getArchiveRows('readings'),seen=new Set(),counts={};
+ for(const row of records){
+  const {z,p,i,item,alias,sense,text}=row,{status,key}=item;
+  counts[status]=(counts[status]||0)+1;
+  assert(sense&&text&&a.arcItem(row,'readings').includes(sense),z);
+  const ref=p?.m||item;
+  assert(ref.urls?.length&&ref.urls.every(([label,url])=>label&&/^https:\/\//.test(url)),z);
+  assert.equal(a.recordPaths(row,'readings').length,status==='index'?0:1,z);
+  for(const glyph of [z,...alias]){
+   const id=glyph+' '+key;
+   assert(!seen.has(id),id);seen.add(id);
+   assert(a.reviewLink(glyph).includes('data-query="'+glyph+'"'),id);
+   if(status==='index'){
+    assert(!p&&item.bk.length&&item.indexAt&&item.fq&&a.X[i],id);
+    assert(!profile(glyph).paths.some(path=>path.i===i),id);
+   }else{
+    const path=profile(glyph).paths.find(x=>String(entryKey(x))===key);
+    assert(path&&p&&path.i===i&&a.readingSense(path)===sense,id);
+   }
+  }
+ }
+ assert.deepEqual(counts,{witness:6,proposal:7,sound:4,index:7});
+ assert.equal(seen.size,31);
+ assert.equal(a.reviewLink('行'),'');
+ assert.equal(W.senses['臼'][3205023],'雙手捧物');
+ assert.equal(W.senses['檣'][2257002],'枯立的樹');
+ assert.equal(W.senses['鋰'][112001],'麗金（古訓）');
+ console.log('異讀辨析',records.length,'條，繁簡合計',seen.size,'處');
 }
 
 // 測例格式為字頭與小韻次序。同音異字可在次序後加「.字頭」。
@@ -112,6 +144,9 @@ function check(text,chars){
 }
 check('银行行长步行回家，向我们打招呼。',{行:[852,852,887],长:[1826]});
 check('离别、辨别、别扭。',{别:[3517,3519,'2397.彆']});
+check('榆樹、榆翟、榆狄。',{榆:[261,'668.褕','668.褕'],翟:[3679]});
+check('咖啡、咖喱、笑咖咖、咖咖那、咖咖娜。',{咖:[3610,3436,778,778,759,759,759,759]});
+check('杵臼、斟酌、船檣、樯、天潢、平坦、母親、叮嚀、唼佞、窵窅。',{臼:[1941],斟:[1049],檣:[828],樯:[828],潢:[845],坦:[1552],母:[1956],叮:[935],唼:[3821],窵:[2759]});
 check('離別、辨別、分別多年。',{別:[3517,3519,3517]});
 check('這位銀行行長步行去銀行，路過一行白鷺。',{行:[852,852,887,852,852],長:[1826]});
 check('一行人沿著河岸走，寫下一行字。',{行:[887,852]});

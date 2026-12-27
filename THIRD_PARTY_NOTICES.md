@@ -36,6 +36,8 @@
 
 [字書卷頁索引](data/BK.json)、[選讀文獻](data/W/sources.json)和[站內書目](src/sources.html)列出其餘核對材料。包括漢籍リポジトリ所收《集韻》《類篇》等古籍、《漢語大字典》、[粵音資料集叢](https://github.com/jyutnet/cantonese-books-data/tree/acb4fd2557587a9f582ec4168e1314307cb257b8)、臺灣教育部字辭典、白一平與沙加爾字表等。書名、頁碼、行號、字音及短引文供查證。外部連結所指書影、辭典及全文各循原站條款。
 
+[異讀辨析](data/W/reviews.json) 另核對漢籍リポジトリ所收《五音集韻》《古今韻會舉要》、四部叢刊本《廣韻》、《五侯鯖字海》書影及 [CBETA 佛典校記](https://github.com/cbeta-git/xml-p5a)等。書影與校記連到原站。詞義判斷、異文取捨及參讀說明由本專案撰寫。
+
 ## 內嵌字型
 
 [思源黑體](https://github.com/adobe-fonts/source-han-sans)（Adobe、Google）、[遍黑體](https://github.com/Losketch/Plangothic-Project/releases/tag/V2.9.5795)（Fitzgerald P. Köeingsegg）、[Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) 及 [Noto Sans Math](https://github.com/notofonts/math)（The Noto Project Authors）按 [SIL OFL 1.1](https://openfontlicense.org/open-font-license-official-text/) 提供。按本表所需字形裁切、轉為 WOFF2、改用 Rime 開頭的名稱，並組合作「⿱𱡘正」的俗字供顯示。衍生字型同採 OFL 1.1，隨附[版權與授權全文](src/fonts/OFL.txt)。
