@@ -275,6 +275,20 @@ for(const [i,r] of Object.entries({...a.X,...a.Q})){
  assert.equal(value.ipa,r[0],i);
  assert.equal(value.combined,r[0],i);
 }
+// 十元音方案的六項韻母與鄰近韻。查字、連讀及逐字匯出須一致。
+for(const [text,expected] of [
+ ['機微幽侯該灰','kɨi˥ mui˨ ʔɨu˥ ɦou˨ kʌi˥ hwʌi˥'],
+ ['毅藝胃衞','ŋɨi˧˩ ŋjɛi˧˩ ɦui˧˩ ɦɥɛi˧˩'],
+ ['該雞恢睽','kʌi˥ kɛi˥ kʰwʌi˥ kʰwɛi˥'],
+ ['樓聊幽憂妖','lou˨ lɛu˨ ʔɨu˥ ʔju˥ ʔjɛu˥']
+]){
+ const b=annotate(text),sounds=expected.split(' ');
+ assert.equal(asText(b),sounds.map(s=>'['+s+']').join(' '),text);
+ sounds.forEach((ipa,n)=>{
+  assert.equal(a.readPlan(b.rows[n].choice.i).combined,ipa,b.rows[n].z);
+  assert.equal(a.readingFields(b,n)[3],'['+ipa+']',b.rows[n].z);
+ });
+}
 for(const rows of Object.values(a.T)){
  for(const [word,pos,i,w]of rows){
   const p=annotate(word).rows[pos].choice;
