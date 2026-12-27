@@ -270,17 +270,48 @@ for(const [first,next,z] of [['快樂','音樂','樂'],['遠行','銀行','行']
 
 // 釋文、異體與實際朗讀必須能落在同一小韻。
 let fixed=0,terms=0,mapped=0,positions=0;
+const categories={A:0,B開:0,B合:0,影:0},finals=new Set();
 for(const [i,r] of Object.entries({...a.X,...a.Q})){
  const value=a.readPlan(i);
  assert.equal(value.ipa,r[0],i);
  assert.equal(value.combined,r[0],i);
+ assert.match(value.v,/^(?:[jwɥɹʋ]?[ieuoaɑəɛʌ][iumnptkŋ]?|uo[iŋk])$/u,i);
+ if(value.initial==='影')assert(value.ipa.startsWith('ʔ'),i);
+ if(value.group==='B')assert.equal(value.v[0],value.hu==='開'?'ɹ':'ʋ',i);
+ if(a.X[i]){
+  finals.add(value.v);
+  if(value.initial==='影')categories.影++;
+  if(value.group==='A')categories.A++;
+  if(value.group==='B')categories['B'+value.hu]++;
+ }
 }
-// 十元音方案的六項韻母與鄰近韻。查字、連讀及逐字匯出須一致。
+assert.equal(finals.size,162);
+assert.deepEqual(categories,{A:159,B開:164,B合:43,影:228});
+// 同字異切、字書補讀均按記錄查表。諄 A 也有 [ʋ]，不能憑介音推斷重紐類別。
+for(const [i,final,ipa]of [
+ ['1207','支B合','kʰʋɛ˧˥'],['1244','支B合','ɡʋɛ˩˧'],['449','諄A','kʋən˥'],
+ ['b5069','侵B','kʰɹim˥˧'],['b6711','術','hʋət˥']
+]){
+ const value=a.readPlan(i);
+ assert.equal(value.final,final,i);
+ assert.equal(value.ipa,ipa,i);
+}
+// 九元音、五介音。查字、連讀及逐字匯出須一致。
 for(const [text,expected] of [
- ['機微幽侯該灰','kɨi˥ mui˨ ʔɨu˥ ɦou˨ kʌi˥ hwʌi˥'],
- ['毅藝胃衞','ŋɨi˧˩ ŋjɛi˧˩ ɦui˧˩ ɦɥɛi˧˩'],
+ ['卑碑葵逵一乙','pjɛ˥ pɹɛ˥ ɡɥə˨ ɡʋə˨ ʔit˥ ʔɹit˥'],
+ ['蜜密頻貧','mit˨ mɹit˨ bin˨ bɹin˨'],
+ ['巾麇均君','kɹin˥ kʋin˥ kʋən˥ kɥən˥'],
+ ['飛霏肥微','pʋi˥ pʰʋi˥ bʋi˨ mʋi˨'],
+ ['機歸龜','kɹi˥ kʋi˥ kʋə˥'],
+ ['嬀媧','kʋɛ˥ kwɛ˥'],
+ ['毅藝胃衞','ŋɹi˧˩ ŋjɛi˧˩ ɦʋi˧˩ ɦɥɛi˧˩'],
+ ['臻櫛諄術','ʈʂɹən˥ ʈʂɹət˥ tɕʋən˥ ʑʋət˨'],
+ ['依威幽妖音乙','ʔɹi˥ ʔʋi˥ ʔɹu˥ ʔɹɛu˥ ʔɹim˥ ʔɹit˥'],
+ ['幽黝幼','ʔɹu˥ ʔɹu˧˥ ʔɹu˥˧'],
+ ['揿撳搇','kʰɹim˥˧ kʰɹim˥˧ kʰɹim˥˧'],
+ ['書卷','ɕjo˥ kʋɛn˥˧'],['卷舒','kʋɛn˧˥ ɕjo˥'],
  ['該雞恢睽','kʌi˥ kɛi˥ kʰwʌi˥ kʰwɛi˥'],
- ['樓聊幽憂妖','lou˨ lɛu˨ ʔɨu˥ ʔju˥ ʔjɛu˥']
+ ['樓聊幽憂腰妖','lou˨ lɛu˨ ʔɹu˥ ʔju˥ ʔjɛu˥ ʔɹɛu˥']
 ]){
  const b=annotate(text),sounds=expected.split(' ');
  assert.equal(asText(b),sounds.map(s=>'['+s+']').join(' '),text);

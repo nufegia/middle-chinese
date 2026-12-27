@@ -70,7 +70,7 @@ const ipa=p=>{
  const core=pitch&&!/^[˥˦˧˨˩]+$/.test(p)?esc(pitch[1])+'<span class="pitch">'+pitch[2]+'</span>':esc(p);
  return `<span class="ipa">[${core}]</span>`;
 };
-const raw=new Map(),refs=new Map(),rhymeNums=Object.keys(X), letters=Object.keys(M);
+const raw=new Map(),refs=new Map(),bookHeads=new Map(),rhymeNums=Object.keys(X), letters=Object.keys(M);
 const originals=new Map(), offsets=Object.entries(O).reverse();
 const lex=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('out')}</a>`;
 const unihan=(w,label)=>arr(w).length===1?lex(links.unicode+code(w),label||'Unihan · '+w):'';
@@ -97,14 +97,19 @@ const notation=unique([...Object.keys(F),special]).sort((a,b)=>b.length-a.length
 for(const i of rhymeNums)G[i].forEach(([w],k)=>{
  const j=k+1,c=head(i,j);push(raw,c,[i,j]);
 });
-for(const z of letters)for(const a of M[z][5])if(a[1]!==z)push(refs,a[1],[z,a[0]]);
+for(const z of letters)for(const a of M[z][5]){
+ const [i,w,,kind,,,,,,,meta]=a;
+ if(w!==z)push(refs,w,[z,i]);
+ // 只反查字書切語直接所屬的字頭（如「搇」），不把借讀字的義項帶回本字。
+ if(Q[i]?.[1]===w&&kind==='補讀'&&meta.cutAt===w)push(bookHeads,w,[z,a]);
+}
 const textGlyphs=s=>Object.keys(F).reduce((v,w)=>v.split(w).join(fontGlyph(w)),esc(s));
 function modernOf(p){return p.m.r||R[p.id]||['','','待核']}
 function tagFor(p){return p.v==='擬讀'?'擬讀':Q[p.i]?'字書補讀':p.v==='收字'?'字表收錄':p.v==='對應'?p.k:p.v}
 function locate(i,w){if(Q[i])return w===Q[i][1]?[1]:[];return G[i].map(([g],k)=>g===w?k+1:null).filter(Boolean)}
 function readPlan(i){
  const [ipa0,rh,f,initial,section,tone,degree,hu,final]=toneRow(i);
- let fn=final.replace(/[AB]/g,'');
+ let fn=final.replace('A','');
  if(fn==='眞'||fn==='質')fn+='開';
  const group=final.match(/[AB]/)?.[0]||'';
  const low=A.low.includes(initial), mark=A.tone[tone][Number(low)];
@@ -167,6 +172,10 @@ function lookup(z){
    k==='校本字形'?`校錄作「${z}」，本表作「${w}」。`:`小韻表作「${z}」，字表首字作「${w}」。`,{nk:k==='校本字形'?z:''});
  }
  for(const a of Z[z]||[])personal(a);
+ if(!groups.size)for(const [origin,a]of bookHeads.get(z)||[]){
+  const [i,w,k,v,s,n,,,,,meta]=a;
+  add(i,1,w,k,v,s,n,{...meta,via:''},origin);
+ }
  if(!groups.size)for(const a of W.extra[z]||[])add(...a);
  return {list:[...groups.values()],nsounds:new Set([...groups.keys()].map(i=>toneRow(i)[0])).size};
 }
@@ -624,7 +633,7 @@ function hero(group){
 function pathTitle(p,plain=false){
  const via=p.m.via, z=p.z, w=head(p.i,p.j), rh=toneRow(p.i)[1];
  let parts=unique([z,via&&via!==z?via:'',...(p.m.via2||[]),w]);
- let out=parts.map(t=>(plain||t===z||(!M[t]&&!raw.has(t)&&!H[t]&&!V[t]&&!Z[t]))?fontGlyph(t):wordBtn(t,t===w&&!Q[p.i]?p.i:'',t===w&&!Q[p.i]?p.j:''));
+ let out=parts.map(t=>(plain||t===z||(!M[t]&&!raw.has(t)&&!bookHeads.has(t)&&!H[t]&&!V[t]&&!Z[t]))?fontGlyph(t):wordBtn(t,t===w&&!Q[p.i]?p.i:'',t===w&&!Q[p.i]?p.j:''));
  if(Q[p.i])out.push(`<span class="last-rhyme">${esc(cut(p.i))}</span>`);
  else out.push(`<span class="last-rhyme">${fontGlyph(rh)}小韻</span>`);
  return out.join(`<span class="arrow">${icon('arrow')}</span>`);
@@ -1246,7 +1255,7 @@ function derivation(i,compact=false){
  const [place,manner]=A.desc[a.initial];
  const info=`<div class="equation">${ipa(a.c)} <span>+</span> ${ipa(a.v)} <span>+</span> ${ipa(a.mark)} <span>→</span> ${ipa(a.ipa)}</div>
  <p>${a.initial}母為${place}${manner}。${a.she}的「${a.final}」${a.final===a.fn?'':'按「'+a.fn+'」'}取 ${ipa(a.v)}。${a.low?'濁':'清'}聲母配${a.tone}聲，依方案讀${a.tname}調 ${ipa(a.mark)}。</p>
- ${a.group?' <p>此條屬重紐 '+a.group+' 類，查字預設 A、B 合讀。</p>':''}
+ ${a.group==='B'?'<p>重紐 B 類'+a.hu+'口，介音取 '+ipa(a.v[0])+'。</p>':''}
  ${a.c==='j'&&a.v.startsWith('j')?' <p>以母與相同的介音合讀為一個 [j]。</p>':''}
 `;
  if(compact)return info;

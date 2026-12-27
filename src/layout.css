@@ -193,6 +193,21 @@ dialog.index,dialog.scheme{width:min(980px,94%)}
 .scheme td:first-child,.scheme th{color:var(--ink);background:var(--panel);font-weight:400}
 .scheme table:has(th:nth-child(2):last-child) td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
 .scheme .table :is(th,td):first-child{position:sticky;left:0;box-shadow:1px 0 var(--quiet)}
+.scheme .sounds td{white-space:normal;text-align:left}
+.scheme .sounds td span{display:inline-block;white-space:nowrap}
+@media(max-width:920px){
+ .scheme .sounds :is(td,th){padding-inline:6px}
+ .scheme .sounds th{white-space:normal;text-wrap:balance}
+ .scheme .sounds:has([data-label="呼／等"]) th:first-child{white-space:nowrap}
+ .scheme .stacked :is(table,tbody,tr){display:block}
+ .scheme .stacked thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .scheme .table.stacked td{position:static;display:block;padding:6px 10px;box-shadow:none;border:0;border-top:1px solid var(--quiet)}
+ .scheme .stacked td:not(:first-child){display:grid;grid-template-columns:3.5em 1fr}
+ .scheme .stacked td:not(:first-child)::before{content:attr(data-label);color:var(--muted)}
+ .scheme .table.stacked td.empty{display:none}
+ .scheme .stacked tbody{border:1px solid var(--quiet);border-top:0}
+ .scheme .compact :is(td,th){padding-inline:4px;white-space:normal;text-wrap:balance}
+}
 .scheme .toc{display:flex;gap:30px;padding:18px 0 15px;flex-wrap:wrap;font-size:15px;color:var(--accent)}
 .index-bar,.index-tabs,.index-pager,.index-pager>div{display:flex;gap:16px;align-items:center}
 .index-bar{padding-block:20px 10px;justify-content:space-between}

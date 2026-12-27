@@ -136,7 +136,7 @@ def make_data():
     db["G"] = groups = {i: [] for i in x}
     db["D"] = refs = {}
     db["O"] = offsets = {}
-    for i, item in x.items():
+    for i, item in {**x, **db["Q"]}.items():
         require(pronounce(plan, item) == item[0], f"擬音與方案不同 {i} {item[1]}")
     entries = table("廣韻字表.csv")
     # 同一校錄行可對應多個檢索字（𩏑、韓），取第一條作引文。
@@ -262,7 +262,9 @@ def check(site):
     groups, entries, common = map(table, ("小韻表.csv", "廣韻字表.csv", "通用規範漢字表.csv"))
     require(len(groups) == len(x) == len(g) == 3874, "小韻數")
     require(set(x) == set(g) == set(ids) == {r["次序"] for r in groups}, "小韻次序")
-    require(len({r["IPA"] for r in groups}) == 3751, "帶調擬音數")
+    require(len({r["IPA"] for r in groups}) == 3835, "帶調擬音數")
+    require({r["韻母"] for r in groups if "B" in r["韻母"]} ==
+            {name for name in data["A"]["fin"] if "B" in name}, "重紐 B 類韻母對照")
     fields = GROUP_FIELDS
     for r in groups:
         i = r["次序"]

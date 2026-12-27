@@ -12,6 +12,16 @@ def cells(row):
     return [s.strip() for s in row.strip("|").split("|")]
 
 
+def table_cell(value, label, grouped):
+    content = escape(value)
+    if grouped:
+        # 允許在頓號之後折行，保留音標與成對的陽聲、入聲韻。
+        content = re.sub(r"[^、]+、?", r"<span>\g<0></span>", content)
+        cls = ' class="empty"' if value == "—" else ""
+        return f'<td{cls} data-label="{escape(label)}"><div>{content}</div></td>'
+    return f'<td style="text-align: left;">{content}</td>'
+
+
 def scheme(text):
     """支援方案中的段落、二三級標題和管線表格，不解譯任意 HTML。"""
     initial, desc, final, groups, tones = {}, {}, {}, {}, {}
@@ -33,12 +43,18 @@ def scheme(text):
             labels, sep, *rows = [cells(line) for line in block.splitlines()]
             check(all(re.fullmatch(r":?-{3,}:?", x) for x in sep), f"表頭 {labels}")
             check(all(len(r) == len(labels) for r in [sep] + rows), f"欄數 {labels}")
-            output.append('<div class="table" tabindex="0"><table><thead><tr>')
+            grouped = chapter in ("第一章　聲母", "第二章　韻母")
+            classes = "table sounds" if grouped else "table"
+            if labels[0] == "發音部位" or (labels[0] == "呼／等" and len(labels) > 2):
+                classes += " stacked"
+            elif labels[0] in ("調類", "例字"):
+                classes += " compact"
+            output.append(f'<div class="{classes}" tabindex="0"><table><thead><tr>')
             output.extend(f'<th style="text-align: left;">{escape(s)}</th>' for s in labels)
             output.append("</tr></thead><tbody>")
             for row in rows:
-                output.append('<tr>' + ''.join(f'<td style="text-align: left;">{escape(s)}</td>'
-                                               for s in row) + '</tr>')
+                output.append('<tr>' + ''.join(table_cell(s, label, grouped)
+                                               for s, label in zip(row, labels)) + '</tr>')
                 if chapter == "第一章　聲母":
                     for method, cell in zip(labels[1:], row[1:]):
                         if cell == "—":
@@ -63,7 +79,8 @@ def scheme(text):
                 low = [z for z in initial if z not in high]
             output.append("<p>" + escape(block) + "</p>")
     check(len(sections) == 4 and len(initial) == 38 and len(set(initial.values())) == 37, "章節或聲母")
-    check(len(final) == 143 and len(set(groups.values())) == 16, "韻母或攝")
+    check(len(final) == len(set(final.values())) == 162 and len(set(groups.values())) == 16, "韻母或攝")
+    check(sum("B" in name for name in final) == 19, "重紐 B 類韻母")
     check(len(low) == 19 and set(tones) == set("平上去入"), "清濁或聲調")
     return dict(initials=initial, desc=desc, fin=final, she=groups, tone=tones,
                 low="".join(low)), "\n".join(output)
@@ -71,7 +88,8 @@ def scheme(text):
 
 def pronounce(a, row):
     _, _, _, initial, _, tone, _, _, final = row
-    name = final.replace("A", "").replace("B", "")
+    # 主表列出 B 類完整韻母。諄 A、術 A 等仍按各自的主表音值拼讀。
+    name = final.replace("A", "")
     if name in ("眞", "質"):
         name += "開"
     syllable = a["initials"][initial] + a["fin"][name]
