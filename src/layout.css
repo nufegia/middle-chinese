@@ -15,7 +15,7 @@
 :root{--bg:#fbf8f1;--panel:#f2ede3;--ink:#251f1b;--text:#3c342d;--dim:#655b50;--muted:#766b5e;--line:#a89a85;--quiet:#dcd2c2;--accent:#a33122;--active:#f3e7da;--warn:#916013;--rule:#99886e;--detail:#c4b7a4;--paper:#fffdf8;--pick:#efd4c5;--haze:#30251d55;color-scheme:light}
 @media screen and (prefers-color-scheme:dark){:root:not([data-appearance="light"]){--bg:#25211d;--panel:#35302a;--ink:#f7ecda;--text:#ece1d0;--dim:#d1c4b2;--muted:#bbae9b;--line:#857664;--quiet:#53483c;--accent:#f29e85;--active:#48332a;--warn:#e8bf7f;--rule:#95836c;--detail:#6d6053;--paper:#2c2722;--pick:#704737;--haze:#100c097d;color-scheme:dark}}
 @media screen{:root[data-appearance="dark"]{--bg:#25211d;--panel:#35302a;--ink:#f7ecda;--text:#ece1d0;--dim:#d1c4b2;--muted:#bbae9b;--line:#857664;--quiet:#53483c;--accent:#f29e85;--active:#48332a;--warn:#e8bf7f;--rule:#95836c;--detail:#6d6053;--paper:#2c2722;--pick:#704737;--haze:#100c097d;color-scheme:dark}}
-:root{--sans:RimeLatin,RimeHan,RimeRare,RimeRareTwo,RimeBook,RimeBookOne,RimeBookTwo,RimeParts,RimeVariants,RimePunctuation,RimeExtensions,RimeZhuyin,RimeCollationHan,RimeCollationOne,RimeSymbols,"PingFang TC","Microsoft YaHei",sans-serif;--left:63%;--space:clamp(32px,4.4vw,66px);font:400 16px/1.65 var(--sans);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+:root{--sans:RimeLatin,RimeFront,RimeHan,RimeRare,RimeRareTwo,RimeBook,RimeBookOne,RimeBookTwo,RimeParts,RimeVariants,RimePunctuation,RimeExtensions,RimeZhuyin,RimeCollationHan,RimeCollationOne,RimeSymbols,"PingFang TC","Microsoft YaHei",sans-serif;--left:63%;--space:clamp(32px,4.4vw,66px);font:400 16px/1.65 var(--sans);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 body,h1,h2,h3,h4,p,dl,dd,form,figure{margin:0}
@@ -1605,7 +1605,9 @@ dialog#sheet{overflow:clip}
 .review-done{display:block;color:var(--paper);background:var(--accent);margin:10px 0 0;border-radius:7px;font-size:14px;min-height:40px;width:100%}
 .review-done:hover{background:var(--ink)}
 
-/* 連線緩慢時才顯示載入提示。 */
-#loading{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:fit-content;max-width:90vw;padding:8px 14px;background:var(--paper);color:var(--muted);font-size:14px;z-index:4}
+/* 載入中保留輸入框和版面，提示隨資料就緒移除。 */
+#mainSearch:has(#loading){position:relative}
+#loading{position:absolute;top:100%;inset-inline-start:0;padding-top:18px;color:var(--muted);font-size:14px}
 #loading button{color:var(--accent);margin-left:.4em}
-#page[inert] #examples{visibility:hidden}
+#page[aria-busy] #examples{visibility:hidden}
+#page[aria-busy] nav{opacity:.55}

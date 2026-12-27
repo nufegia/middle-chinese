@@ -1,6 +1,6 @@
 
 'use strict';
-function startReader(data){
+function startReader(data, pendingComposition=false){
 const $=id=>document.getElementById(id);
 const {X,G,M,Q={},BK={},E={},L,A,N,I,O,D,F,R,S,V,H,U,Z,T,W}=data;
 const palette=$('palette'),mode=$('mode'),schemeQuery=window.matchMedia('(prefers-color-scheme: dark)');
@@ -2209,7 +2209,7 @@ function openEditorial(){
 
 // Keep composition and caret intact. A live edit replaces its own preview in history.
 const mainInput=$('q');
-let liveTask=0,composing=false,livePreview=false,replacingText=false;
+let liveTask=0,composing=pendingComposition,livePreview=false,replacingText=false;
 function cancelLive(){clearTimeout(liveTask);liveTask=0}
 function initialLetter(b){
  const tests=[r=>r.choice!==r.auto,r=>r.cue?.other,r=>r.cue&&r.ref.paths.length>1,r=>r.ref.nsounds>1];
@@ -2479,6 +2479,11 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',()=>{clearTimeout(historyTimer);if(dlg.open)dlg.close();show()});
 window.addEventListener('resize',fitText);
 window.addEventListener('pageshow',e=>{if(e.persisted)releaseFocus()});
-show();
+// 載入資料期間輸入的字優先於網址。組字未結束時沿用輸入法狀態。
+if(mainInput.value||composing||document.activeElement===mainInput){
+ typingNow=true;
+ try{layout('home')}finally{typingNow=false}
+ if(mainInput.value&&!composing)commitLive();
+}else show();
 document.fonts.ready.then(()=>{fitText();resizeField()});
 }

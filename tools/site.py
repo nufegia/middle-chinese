@@ -217,7 +217,7 @@ def build_site(frame, db, fonts, css, script):
 
     fonts = re.sub(r"fonts/\w+\.woff2", webfont, fonts)
     style = store("style.css", fonts + "\n" + css)
-    js = store("reader.js", script + "\n" + read(SRC / "online.js"))
+    js = store("reader.js", script + "\nexport { startReader };\n")
     partitions = {
         "readings": {"R": db["R"]},
         "words": {"W": db["W"]},
@@ -231,11 +231,17 @@ def build_site(frame, db, fonts, css, script):
     frame = frame.replace("style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:;",
                           "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
                           "connect-src 'self'; font-src 'self';")
-    frame = frame.replace('<div id="page">', '<div id="loading" role="status">正在載入字表…</div>\n'
-                          '<div id="page" inert>')
-    frame = frame.replace(token("data"), compact(parts))
-    frame = frame.replace('<script>' + token("reader.js") + '</script>',
-                          f'<script src="assets/{js}"></script>')
+    frame = frame.replace('<div id="page">', '<div id="page" aria-busy="true">')
+    frame = frame.replace('<nav ', '<nav inert ').replace('<div id="examples"', '<div inert id="examples"')
+    frame = frame.replace('<p id="queryHint"', '<div id="loading" role="status">正在載入字表…</div>'
+                          '<p id="queryHint"')
+    frame = frame.replace(token("data"), compact({"program": "./assets/" + js, "parts": parts}))
+    frame = frame.replace(token("reader.js"), read(SRC / "online.js"))
+    hashes = [base64.b64encode(hashlib.sha256(body.encode()).digest()).decode("ascii")
+              for body in re.findall(r"<script>(.*?)</script>", frame, re.S)]
+    require(len(hashes) == 2, "主題與載入腳本")
+    frame = frame.replace("script-src 'self' 'unsafe-inline'",
+                          "script-src 'self' " + " ".join(f"'sha256-{h}'" for h in hashes))
     require("@@GUANGYUN_" not in frame and "connect-src 'self'" in frame, "線上模板未填妥")
     combined = {}
     for filename in parts:
