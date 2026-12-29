@@ -275,9 +275,26 @@ function readRun(rows,left,right){
   for(let g=f;g<Math.min(f+W.limit,n);g++){
    const r=rows[left+g];s+=r.norm;literal+=r.z;
    if(g===f)continue;
+   // 疑字或專名只提示校讀，不參與斷詞、換字或選音。重疊時保留較完整的一條。
+   const hint=W.cautions[s];
+   if(hint){
+    const [pos,kind,why,source,edits]=hint,row=rows[left+f+pos];
+    if(!row.caution||row.caution.size<g-f+1){
+     const edit=row.glyph===row.z?edits?.[row.z]:null;
+     row.caution={kind,why,source,edit,text:literal,size:g-f+1};
+    }
+   }
    // 「可以｜為你」「工作｜為我們」的左詞已完整，避開跨界的動詞。
    if(f&&((s==='以为'&&rows[left+f-1].norm==='可')||
           (s==='作为'&&'工合创'.includes(rows[left+f-1].norm))))break;
+   // 「十里鋪｜設伏」保留驛鋪名。里程後的「鋪設管道」仍是動詞。
+   if(s==='铺设'&&f>=2&&g+1<n&&'伏卡岗'.includes(rows[left+g+1].norm)&&
+      rows[left+f-1].norm==='里'&&W.fixed[rows[left+f-2].norm+'里铺'])break;
+   // 「一支｜行軍隊伍」的量詞不能和後面的動詞連成銀行的「支行」。
+   if(s==='支行'&&f&&g+1<n&&'一二三四五六七八九十两几每这那各'.includes(rows[left+f-1].norm)&&
+      '军进动走驶'.includes(rows[left+g+1].norm))break;
+   // 「回家後｜調高音量」不取「後調某地」的調任義。
+   if(s==='后调'&&g+1<n&&'高低整节和试制'.includes(rows[left+g+1].norm))break;
    const key=Object.hasOwn(W.lex,s)?W.lex[s]:null;
    const fixed=Object.hasOwn(W.fixed,s)?W.fixed[s]:null,known=terms.get(s);
    if(!fixed&&!known&&key===null)continue;
@@ -346,7 +363,12 @@ function readRun(rows,left,right){
    // 但不可把兩個詞的首尾拼成新詞。
    const outer=owner[pos];
    const within=outer&&(outer.fixed||outer.known)&&w.g<=outer.g&&(w.f===outer.f||w.g===outer.g);
-   if((whole||within||(w.f===0&&w.g===n))&&Array.isArray(w.key)){
+   // 「應盡」只註明「應」。若末字沒有被選讀，容許它另起一個完整的
+   // 高權重詞，如「盡量」「盡快」。不拆散右邊已經配好的詞。
+   const tail=outer?.g===pos+1&&outer.f<pos&&outer.fixed&&Array.isArray(w.key)&&w.key[0]>=8&&
+     !outer.fixed.some(([k])=>outer.f+k===pos)&&
+     (align[pos+1]===w.g||owner.slice(pos+1,w.g).every(x=>!x));
+   if((whole||within||tail||(w.f===0&&w.g===n))&&Array.isArray(w.key)){
     for(let j=1;j<w.key.length;j+=2)apply(w.key[j],w.key[j+1],15,'word');
    }
   }
@@ -392,17 +414,57 @@ function readAcross(rows){
  }
 }
 
-// 數字不併入漢字串。「第 12 行」等用量詞例的字次，保留原數字作為選讀依據。
-// 不跨過標點、換行或英數代號，也不把「一行人」「五行」「只要」拆開。
-const countedWords={行:'一行字',只:'一只',卷:'第二卷',重:'第一重',种:'一种',幢:'一幢',假:'两天假'};
-function countMatch(row,example,from,to,text){
+// 數量和上下文規則沿用已核詞例的字條及出處，顯示及匯出仍取原句。
+function matchExample(row,example,from,to,text,mode='count',position=to-from-1){
  const mark=W.fixed[example]?.find(([pos])=>arr(example)[pos]===row.norm);
  if(!mark)return;
  const [,code,note]=mark,p=findKey(row.ref,code);
  if(!p||entryKey(p)!==code)return;
- row.cue={mode:'count',p,note,text,from,to,position:to-from-1};
+ row.cue={mode,p,note,text,from,to,position};
  row.auto=p;
 }
+// 賓語前可插入人名、番號或地名。單位名還須有調往的方向或任職動作。
+const dispatch=/^\p{Script=Han}{1,7}?(?:所部|部队|兵马|援军|大军|军团|军)(?=进攻|出击|驰援|增援|驻守|出征|迎战|阻击|进驻|围攻|攻打|前往|北上|南下|入城|回防)/u;
+const transfer=/^\p{Script=Han}{1,6}?(?:分局|支行|分部|分校|分厂|办事处|总局|分公司|分院|总站)/u;
+const military=/(?:攻克|攻陷|城破|战败|兵败|围城|劝降|招降|被俘|俘获|擒获|俘虏|战俘|守军|守将|叛军)[\p{Script=Han}，,]{0,14}(?:他们|他|众人)$/u;
+const troops=/(?:敌军|守军|敌将|守将|将士|俘虏|战俘|叛军)(?:在?被(?:包围|俘|围)后?|战败后)?$/u;
+const refusal=/(?:仍然|依然|仍|始终|坚决|迟迟|誓死|宁死|死也)?不降$/u;
+function readContext({rows,text}){
+ for(let k=0;k<rows.length;k++){
+  const row=rows[k];
+  // 有明確的短詞就不借用周圍的話題。「圜丘」「蔓菁」各循其本義。
+  if(!row.cue&&(row.norm==='圜'||row.norm==='蔓')){
+   const near=normalizeWord(text.slice(Math.max(0,row.start-24),row.start));
+   if(row.norm==='圜'&&/(?:韩国|南韩)[\p{Script=Han}，,]{0,8}币[\p{Script=Han}，,]{0,8}[「“"]?$/u.test(near))
+    matchExample(row,'每圜',k,k+1,row.glyph,'context');
+   if(row.norm==='蔓'&&rows[k+1]?.norm!=='菁'&&/(?:植物|植株|藤本|南瓜|丝瓜|葡萄)\p{Script=Han}{0,9}$/u.test(near))
+    matchExample(row,'蔓卷',k,k+1,row.glyph,'context');
+  }
+  if(row.norm==='调'&&!row.cue){
+   const after=normalizeWord(text.slice(row.end,row.end+18));
+   const unit=dispatch.exec(after)?.[0],dest=unit||transfer.exec(after)?.[0];
+   if(dest&&(unit||/^[到往至入回]/u.test(dest)||/^(?:任职|工作|担任|上班|报到|挂职)/u.test(after.slice(dest.length)))){
+    const to=k+1+arr(dest).length;
+    if(to<=rows.length)matchExample(row,unit?'调军':'调任',k,to,text.slice(row.start,rows[to-1].end),'context',0);
+   }
+  }
+  if(row.norm!=='降'||row.cue?.mode!=='word'||normalizeWord(row.cue.text)!=='不降')continue;
+  // 「不降價」「氣溫不降」不取投降義。只接受同句的交戰、勸降、俘獲語境。
+  if(k+1<rows.length&&!/[，,。！？!?；;：:\n]/u.test(row.after))continue;
+  const before=normalizeWord(text.slice(Math.max(0,row.end-48),row.end));
+  const ending=refusal.exec(before);
+  if(!ending)continue;
+  const subject=before.slice(0,ending.index);
+  const battle=troops.exec(subject)||military.exec(subject);
+  if(battle){
+   const from=k+1-arr(before.slice(battle.index).replace(/[，,]/gu,'')).length;
+   if(from>=0)matchExample(row,'拒降',from,k+1,text.slice(rows[from].start,row.end),'context');
+  }
+ }
+}
+// 數字不併入漢字串。「第 12 行」等用量詞例的字次，保留原數字作為選讀依據。
+// 不跨過標點、換行或英數代號，也不把「一行人」「五行」「只要」拆開。
+const countedWords={行:'一行字',只:'一只',卷:'第二卷',重:'第一重',种:'一种',幢:'一幢',假:'两天假'};
 function readCounts({rows,leading,text:original}){
  const space=s=>/^[ \t\u3000]{0,3}$/u.test(s);
  for(let k=0;k<rows.length;k++){
@@ -410,7 +472,7 @@ function readCounts({rows,leading,text:original}){
   // 有量值和長度單位才拆開職銜讀法，如「全線總長 12 公里」。
   if(z==='长'&&rows[k-1]?.norm==='总'&&space(rows[k-1].after)){
    const m=/^[ \t\u3000]*(?:是|為|为|約|约|達|达)?[ \t\u3000]*[0-9０-９一二三四五六七八九十百千万萬两兩零〇]{1,12}(?:[.．點点][0-9０-９一二三四五六七八九零〇]{1,4})?[ \t\u3000]*(?:公里|英里|千米|公尺|公分|毫米|厘米|米|丈|尺|里|km\b|m\b)/iu.exec(original.slice(row.end,row.end+32));
-   if(m)countMatch(row,'总长度',k-1,k+1,original.slice(rows[k-1].start,row.end)+m[0]);
+   if(m)matchExample(row,'总长度',k-1,k+1,original.slice(rows[k-1].start,row.end)+m[0]);
    continue;
   }
   if(!example||row.ref.nsounds<2)continue;
@@ -430,10 +492,11 @@ function readCounts({rows,leading,text:original}){
   for(let i=k+1;i<Math.min(k+5,rows.length)&&space(rows[i-1].after);i++)suffix+=rows[i].norm;
   const line=z==='行'&&/^(?:字|诗|文字|文本|代码|数据|记录|空格|日志|标题|正文|内容|表格|汉字)/u.test(suffix);
   const kind=z==='种'&&/^(?:花|树|蔬菜|菜|水果|地形)/u.test(suffix);
+  const building=z==='幢'&&/^(?:楼|房|大楼|大厦|建筑|公寓|别墅|顶层|坐落|身处|商业楼|办公楼|住宅)/u.test(suffix);
   if(row.cue){
    // 只容許明確的計數語境消除相鄰誤配，例如「第十五行」「兩種花」。
    const w=normalizeWord(row.cue.text);
-   if(!(w==='五行'&&(ordinal||line))&&!(kind&&w.startsWith('种')))continue;
+   if(!(w==='五行'&&(ordinal||line))&&!(kind&&w.startsWith('种'))&&!(building&&w.startsWith('幢')))continue;
   }
   if(z==='行'){
    const multiple=digits||k-from>1||!['一','五'].includes(rows[k-1]?.norm);
@@ -444,9 +507,9 @@ function readCounts({rows,leading,text:original}){
   if(z==='卷'&&!ordinal&&!/^(?:本|书|文集|全集|小说|史书)/u.test(suffix))continue;
   if(z==='重'&&!ordinal&&!/^(?:天|门|奏|保险|验证|认证|保障|身份|身分|含义|意义|打击|关卡)/u.test(suffix))continue;
   if(z==='种'&&!kind)continue;
-  if(z==='幢'&&!/^(?:楼|房|大楼|大厦|建筑|公寓|别墅)/u.test(suffix))continue;
+  if(z==='幢'&&!building)continue;
   const text=(ordinal?'第':'')+(digits?digits[1]:rows.slice(from+Number(ordinal),days?k-1:k).map(r=>r.z).join(''))+(days?'天':'')+row.z;
-  countMatch(row,example,from,k+1,text);
+  matchExample(row,example,from,k+1,text);
  }
 }
 function annotate(text){
@@ -458,6 +521,7 @@ function annotate(text){
   first=last;
  }
  readAcross(rows);
+ readContext(book);
  readCounts(book);
  let multi=0,other=0,missing=0;
  for(const row of rows){
@@ -848,8 +912,12 @@ function render(group){
 
 function passageStatus(){
  const n=book.rows.length;
- const changed=book.rows.reduce((c,r)=>c+(r.choice!==r.auto),0);
- return [count(n)+' 字',changed?'已調整 '+count(changed)+' 字':'',book.missing?count(book.missing)+' 字未收':''].filter(Boolean).join(' · ');
+ let changed=0,pending=0;
+ for(const r of book.rows){
+  if(r.choice!==r.auto)changed++;
+  else if(r.caution)pending++;
+ }
+ return [count(n)+' 字',pending?count(pending)+' 處待核':'',changed?'已調整 '+count(changed)+' 字':'',book.missing?count(book.missing)+' 字未收':''].filter(Boolean).join(' · ');
 }
 // 每一例記錄命中詞中的字位、各表行號、該字的實際讀音或字形。
 // 同一資料庫的兩個檔案共用一欄，負行號指向另一檔。
@@ -904,7 +972,7 @@ function dictionaryRows(pushed){
 }
 
 
-const proofModes={term:'詞例',fixed:'按義選讀',word:'詞典選讀',count:'數量搭配'};
+const proofModes={term:'詞例',fixed:'按義選讀',word:'詞典選讀',count:'數量搭配',context:'語境選讀'};
 // 句中只給自動命中的字次加短釋。備選和手動改讀仍依各自的字條。
 function cueLabel(row,p){
  const c=row.cue;
@@ -918,6 +986,10 @@ function positionInfo(row,source=false,proof=false){
  const cue=row.cue,p=row.choice;
  if(!p)return '字表未收';
  if(p!==row.auto)return '手動選讀';
+ if(row.caution){
+  const h=row.caution,ref=source&&W.sources[h.source];
+  return '<b>'+esc(h.kind)+' · 「'+esc(h.text)+'」</b>'+esc(h.why)+(ref?lex(ref[1],ref[0]):'');
+ }
  if(!cue)return row.ref.nsounds>1?'常用讀法 · 未見相合詞例':row.ref.paths.length>1?'首選字條':tagFor(p);
  const [reason,key]=W.notes[cue.note]||[];
  const refs=wordSources(row);
@@ -926,16 +998,31 @@ function positionInfo(row,source=false,proof=false){
  const text=short&&normalizeWord(short)!==normalizeWord(cue.text)?esc(short):'';
  return `<b>「${esc(cue.text)}」</b>${text}${citation}`;
 }
+function correctionButton(row,k){
+ const z=row.choice===row.auto&&row.caution?.edit;
+ return z?'<button type="button" data-correct="'+k+'">改為「'+esc(z)+'」</button>':'';
+}
+// 校字是明確的原文編輯。另開一筆瀏覽紀錄，可返回原句，保留其他字位的手選。
+function correctLetter(k){
+ const row=book?.rows[k],z=row?.caution?.edit;
+ if(!z||row.choice!==row.auto||book.text.slice(row.start,row.end)!==row.z)return;
+ const b=annotate(book.text.slice(0,row.start)+z+book.text.slice(row.end));
+ preserveChoices(book,b);
+ saveReader();
+ readerVisit(b,k,false,'',readerPage,window.scrollY);
+ $('announce').textContent='第 '+count(k+1)+' 字已由「'+row.z+'」改為「'+z+'」';
+}
 function glyphInLine(row){
  if(row.glyph===special||row.glyph===row.z||row.glyph.normalize("NFC")===row.z)return fontGlyph(row.z);
  return esc(row.glyph);
 }
 function cellFor(row,k){
  const phon=readingOf(row),manual=row.choice!==row.auto,poly=row.ref.nsounds>1||row.cue?.other;
- const label=`第 ${k+1} 字，${row.z}，${phon||'未收'}${manual?'，已調整':poly?'，多音':''}`;
+ const status=manual?'已調整':row.caution?.kind||(poly?'多音':'');
+ const label=[`第 ${k+1} 字`,row.z,phon||'未收',status].filter(Boolean).join('，');
  const pitch=phon.match(/^(.*?)([˥˦˧˨˩]+)$/);
  const mark=phon?(pitch?esc(pitch[1])+'<span class="pitch">'+pitch[2]+'</span>':esc(phon)):'—';
- const title=row.choice?[(!manual&&row.cue?.text)||readingSense(row.choice),manual?'手動':poly?'選讀':'查字'].filter(Boolean).join(' · '):'字表未收';
+ const title=row.choice?[(!manual&&(row.caution?.kind||row.cue?.text))||readingSense(row.choice),manual?'手動':poly?'選讀':'查字'].filter(Boolean).join(' · '):'字表未收';
  return `<button type="button" class="syllable${manual?' manual':''}${poly?' poly':''}${!phon?' gap':''}" data-index-char="${k}" aria-label="${esc(label)}" title="${esc(title)}" aria-pressed="${k===activePick||(activePick<0&&singleLine(book)&&state.index===k)}"><span class="han">${glyphInLine(row)}</span><span class="ipa" dir="ltr">${mark}</span></button>`;
 }
 function metrical(b,start,end){
@@ -1027,8 +1114,8 @@ function refreshHint(){
  $('passageCount').classList.toggle('detailed',$('passageCount').textContent.includes('·'));
  if(singleLine(book)){
   const r=book.rows[state.index];
-  const why=r.cue||r.choice!==r.auto||!r.choice||r.ref.paths.length>1?positionInfo(r,true):'';
-  el.innerHTML=`<span>${why||'點字查看釋義'}</span>${r.choice&&optionsFor(r).length>1?' <button type="button" data-open-choice>選讀'+icon('right')+'</button>':''}`;
+  const why=r.caution||r.cue||r.choice!==r.auto||!r.choice||r.ref.paths.length>1?positionInfo(r,true):'';
+  el.innerHTML=`<span>${why||'點字查看釋義'}</span>${correctionButton(r,state.index)}${r.choice&&optionsFor(r).length>1?' <button type="button" data-open-choice>選讀'+icon('right')+'</button>':''}`;
  }else{
   const gap=book.rows.findIndex(r=>!r.choice);
   el.innerHTML=`<span>點字查證或換讀</span>${gap>=0?'<button type="button" data-gap>查看未收字'+icon('right')+'</button>':''}`;
@@ -1090,15 +1177,15 @@ function nextGap(){
  return k<0?rows.findIndex(r=>!r.choice):k;
 }
 function openReview(){
- // 先校讀沒有詞例的字，再看單一詞典、多表互校和按義選讀。已改讀的字留到最後。
- const order=[[],[],[],[],[]],same=[],n=book.rows.length;
+ // 先看疑字與待核專名，再按詞例證據排序。已改讀的字留到最後。
+ const order=[[],[],[],[],[],[]],same=[],n=book.rows.length;
  for(let j=0;j<n;j++){
   const i=(readerPage*pageSize+j)%n,r=book.rows[i];
   if(!(r.ref.nsounds>1||r.cue?.other)){
    if(r.ref.paths.length>1)same.push(i);
    continue;
   }
-  const group=r.choice!==r.auto?4:!r.cue?0:r.cue.mode!=='word'?3:wordSources(r).length>1?2:1;
+  const group=r.choice!==r.auto?5:r.caution?0:!r.cue?1:r.cue.mode!=='word'?4:wordSources(r).length>1?3:2;
   order[group].push(i);
  }
  reviewQueue=order.flat();
@@ -1141,7 +1228,7 @@ function openPick(k,review=false){
   <span class="opt-label">${senseTag(desc,seen)}${v.v==='擬讀'?'<small>擬讀</small>':''}</span>
   <span class="opt-check">${on?icon('check'):''}</span></button>`;
  }).join('');
- const present=p?`<div class="pick-why">${positionInfo(r,true)}${manual?' <button type="button" data-restore>恢復選讀</button>':''}</div>
+ const present=p?`<div class="pick-why">${positionInfo(r,true)}${correctionButton(r,k)}${manual?' <button type="button" data-restore>恢復選讀</button>':''}</div>
  <div class="options">${readings}</div>
  <div class="pick-bottom"><button type="button" data-reader-proof>證據鏈${icon('right')}</button><button type="button" data-letter-page>查看字頁${icon('right')}</button></div>`:`<div class="unlisted"><b>${fontGlyph(r.z)}</b><p>字表未收${arr(r.z).length===1?' · U+'+code(r.z):''}</p></div>`;
  const done=review&&next<0?'<button type="button" class="review-done" data-close>完成校讀</button>':'';
@@ -1247,14 +1334,16 @@ function previewTable(panel,page){
 const readingHeaders=['字序','原字','取讀字','IPA','所配反切或直音','小韻次序','小韻','字次序','聲母','韻母','聲調','依據','選讀','詞例','說明','選讀所據','選讀出處','字書切語','切語字頭','字條依據','取讀理由','原條連結'];
 function readingFields(b,n){
  const r=b.rows[n];
- const p=r.choice,c=r.cue,auto=r.choice===r.auto,note=c&&auto?W.notes[c.note]:null;
+ const p=r.choice,c=r.cue,auto=r.choice===r.auto,h=auto&&r.caution,note=c&&auto?W.notes[c.note]:null;
  const a=p&&readPlan(p.i),gy=a&&!Q[p.i];
- const m=p?.m||{},src=note?.[1]?W.sources[note[1]]:null;
- const refs=wordSources(r);
- const cite=refs.length?refs.map(s=>s.label+' '+s.value+'（第 '+s.line+' 行）').join('、'):src?.[0]||(!auto?'手動選讀':c?.mode==='word'?'詞典搭配':c?'詞例選讀':'');
- const url=refs.length?refs.map(s=>s.url).join(' | '):src?.[1]||(auto&&c?.mode==='word'?'https://github.com/mozillazg/phrase-pinyin-data':auto?m.use?.ext?.[1]||m.urls?.[0]?.[1]||'':'');
- const explanation=note?.[0]||(p?(cueLabel(r,p)||readingSense(p)||senseOf(p)):'');
- return [n+1,b.text.slice(r.start,r.end),p?.w||'',a?'['+a.ipa+']':'',a?cut(p.i):'',gy?p.i:'',gy?a.rh:'',gy?p.j:'',a?.initial||'',a?.final||'',a?.tone||'',p?tagFor(p):'未收',!p?'':!auto?'手動':refs.length>1?'詞典互校':c?proofModes[c.mode]:r.ref.nsounds>1?'常讀':'字條',auto&&c?c.text:'',explanation,cite,url,m.cut?m.cut+'切':'',m.cut?(m.cutAt||m.via||p.z):'',p?.s||'',shortNote(m.use?.why||p?.n||''),p&&gy?links.yt+'dzih/'+p.id+'/':''];
+ const m=p?.m||{},src=W.sources[h?h.source:note?.[1]];
+ const refs=h?[]:wordSources(r);
+ const cite=refs.length?refs.map(s=>s.label+' '+s.value+'（第 '+s.line+' 行）').join('、'):src?.[0]||(h?'':!auto?'手動選讀':c?.mode==='word'?'詞典搭配':c?'詞例選讀':'');
+ const url=refs.length?refs.map(s=>s.url).join(' | '):src?.[1]||(h?'':auto&&c?.mode==='word'?'https://github.com/mozillazg/phrase-pinyin-data':auto?m.use?.ext?.[1]||m.urls?.[0]?.[1]||'':'');
+ const explanation=h?.why||note?.[0]||(p?(cueLabel(r,p)||readingSense(p)||senseOf(p)):'');
+ const mode=!p?'':!auto?'手動':h?h.kind:refs.length>1?'詞典互校':c?proofModes[c.mode]:r.ref.nsounds>1?'常讀':'字條';
+ const word=h?.text||(auto&&c?c.text:'');
+ return [n+1,b.text.slice(r.start,r.end),p?.w||'',a?'['+a.ipa+']':'',a?cut(p.i):'',gy?p.i:'',gy?a.rh:'',gy?p.j:'',a?.initial||'',a?.final||'',a?.tone||'',p?tagFor(p):'未收',mode,word,explanation,cite,url,m.cut?m.cut+'切':'',m.cut?(m.cutAt||m.via||p.z):'',p?.s||'',shortNote(m.use?.why||p?.n||''),p&&gy?links.yt+'dzih/'+p.id+'/':''];
 }
 // The preview, TSV clipboard text and CSV file share the same readout for each character.
 function asTable(b,clipboard=false){
@@ -1333,6 +1422,7 @@ function readerAction(d,t){
  if('indexChar'in d)selectLetter(+d.indexChar);
  else if('read'in d)chooseInline(d.read);
  else if('openChoice'in d)selectLetter(state.index,true);
+ else if('correct'in d)correctLetter(+d.correct);
  else if('pickGo'in d)openPick(+d.pickGo,checking);
  else if('posRead'in d)chooseForPosition(+d.posRead);
  else if('restore'in d)chooseForPosition(-1);
@@ -2400,7 +2490,7 @@ const mainInput=$('q');
 let liveTask=0,composing=pendingComposition,livePreview=false,replacingText=false;
 function cancelLive(){clearTimeout(liveTask);liveTask=0}
 function initialLetter(b){
- const tests=[r=>r.choice!==r.auto,r=>r.cue?.other,r=>r.cue&&r.ref.paths.length>1,r=>r.ref.nsounds>1];
+ const tests=[r=>r.choice!==r.auto,r=>r.caution,r=>r.cue?.other,r=>r.cue&&r.ref.paths.length>1,r=>r.ref.nsounds>1];
  for(const test of tests){const k=b.rows.findIndex(test);if(k>=0)return k}
  return 0;
 }

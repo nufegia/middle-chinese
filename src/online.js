@@ -5,10 +5,25 @@ const composition = event => { isComposing = event.type === 'compositionstart'; 
 pendingInput.addEventListener('compositionstart', composition);
 pendingInput.addEventListener('compositionend', composition);
 
-async function loadPart(url) {
+async function fetchPart(url) {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(url + ' ' + response.status);
+  if (!response.ok) {
+    const error = new Error(url + ' ' + response.status);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
+}
+
+// 連線中斷或伺服器暫時失敗時，只重試該份字表一次。缺檔或資料格式錯誤直接提示。
+async function loadPart(url) {
+  try {
+    return await fetchPart(url);
+  } catch (error) {
+    if (!(error instanceof TypeError || error.status >= 500)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 350));
+    return fetchPart(url);
+  }
 }
 
 async function openSite() {

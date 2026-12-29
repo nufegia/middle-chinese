@@ -622,6 +622,144 @@ check('漁人甚異之，復前行，欲窮其林。',{復:[3055]});
 check('雁陣驚寒，聲斷衡陽之浦。',{斷:[1575]});
 check('可遠觀而不可褻玩焉。',{焉:[643]});
 
+// 詞界和同形詞。覆蓋相反的上下文、相鄰的多音字與簡繁兩種輸入。
+check('應盡量履行應盡的義務。',{應:[950,950],盡:[1475,1474],量:[2894]});
+check('大家应尽快出发，尽力在日落前赶到。',{尽:[1475,1474]});
+check('應儘早安排，也應盡可能減少開支。',{儘:[1475],盡:[1475]});
+check('母親出差時，孩子應盡早回家。',{盡:[1475]});
+check('工人应尽量把用量写清楚。',{尽:[1475],量:[2894,2894]});
+check('一幢樓旁立著經幢，幢身刻有文字。',{幢:[2144,82,82]});
+check('石幢的幢座修好了，旁邊是新建的兩幢公寓。',{幢:[82,82,2144]});
+check('这是全城首幢文艺复兴风格的建筑。',{幢:[2144]});
+check('3幢坐落在山脚的住宅，另有三幢顶层相连。',{幢:[2144,2144]});
+check('他在朝阳支行上班，每天迎着朝阳步行。',{朝:[661,660],行:[852,887]});
+check('銀行支行行長步行前往朝陽分行。',{行:[852,852,852,887,852],長:[1826],朝:[661]});
+check('這支行軍隊伍路過銀行支行。',{行:[887,852,852]});
+check('一支行动小组走在最前面。',{行:[887]});
+check('在十里铺设伏，等到天黑才行动。',{铺:[2355],伏:[3201]});
+check('工人每隔十里铺设管道，前十里铺设防护网。',{铺:[296,296]});
+check('那支行軍隊伍在五里鋪設卡。',{行:[887],鋪:[2355]});
+check('餑餑鋪、扇子鋪前鋪設了石板路。',{鋪:[2355,2355,296]});
+check('交子铺的老板正在铺床。',{铺:[2355,296]});
+check('线路总长还没算完，参谋总长就到了。',{长:[815,1826]});
+check('海岸線總長增加了，河道總長也增加了。',{長:[815,815]});
+check('一家之長應當取人之長。',{長:[1826,815]});
+check('他被調到南京支行，請把空調調低。',{調:[2762,651,651],行:[852]});
+check('調東路軍進攻，調張將軍所部回防。',{調:[2762,2762]});
+check('民警调上海分局工作，回家后调高了音量。',{调:[2762,651]});
+check('守將被俘，他遲遲不降。天熱，氣溫也遲遲不降。',{降:[74,2141]});
+check('他们反复劝降，叛军仍然不降。',{降:[74,74]});
+check('他反對降價，堅持不降反升。',{降:[2141,2141]});
+check('戰俘拒降。鄰村討價還價，他始終不降。',{降:[74,2141]});
+check('球的彈性很好，撞上彈帶又彈了回來。',{彈:[515,2638,515]});
+check('布雷弹和航弹都已装好。',{弹:[2638,2638]});
+check('請假時不能提供假資料。',{假:[2860,1768]});
+check('他幼年丧母，由舅父料理丧事。',{丧:[2939,842]});
+check('他衣冠整齊，得票數居全校之冠。',{冠:[530,2652]});
+check('将水倒向杯中，身体却倒向一侧。',{倒:[2810,1720]});
+check('政局更變，局勢更為複雜。',{更:[861,2950]});
+check('可汗、林丹汗与达延汗都不能和汗水混读。',{汗:[507,507,507,2634]});
+check('他曾參觀曾昭燏的故居。',{曾:[975,973]});
+check('他们用磨盘把豆子磨碎。',{磨:[2844,745]});
+check('磨砂玻璃與水磨石不同。',{磨:[745,745]});
+check('瓜蔓越過蔓菁田，向外蔓延。',{蔓:[2599,536,2599]});
+check('野外觀星宿，回家住一宿。',{宿:[3050,3223]});
+check('白虎七宿和东方七宿都属于二十八宿。',{宿:[3050,3050,3050]});
+check('用餅鐺烙餅，手鐲叮噹作響。',{鐺:[871]});
+check('請稱量這批藥的重量。',{量:[807,2894]});
+check('这种树的果实有壳斗，树下有人争斗。',{斗:['1958.斗','3068.鬥']});
+check('颈椎受伤的外籍教师请假了。',{颈:[1889],籍:[3660],假:[2860]});
+check('藏經閣中藏著什麼？',{藏:[2932,858]});
+check('在沤江边沤肥。',{沤:[1018,3073]});
+check('玄武湖畔有座藏書樓。',{藏:[858]});
+
+// 古文、專名與字書的直接舉例。
+check('予昔讀書，今授予學生獎章。',{予:[231,1327]});
+check('唯裨、鯈、魚人實逐之。此說有裨於學。',{裨:[117,116]});
+check('裨、儵、鱼人。读书大有裨益。',{裨:[117,116]});
+check('後燕蘭汗，汗流浹背。',{汗:[507,2634]});
+check('漢代的枸醬與枸杞酒。',{枸:[1369,1960]});
+check('史書記載了藉田禮，另有「藉田以力」的說法。',{藉:[3660,2871]});
+check('封禪、受禪與參禪。',{禪:[2717,2717,610]});
+check('臺上聽政，臺下聽見了鐘聲。',{聽:[3000,941]});
+check('春秋有厥貉，山海經有跂踵國。',{貉:[3596],跂:[1248]});
+check('飲鹿池畔有群鹿飲水。',{飲:[3093,1998]});
+check('高承埏的藏書印，圜悟禪師的語錄。',{埏:[603],圜:[632]});
+check('句鑃是古樂器，句讀則關乎斷句。',{句:[1028,2322,2322]});
+check('調清金石怨，吟苦鬼神悲。',{調:[2762]});
+check('梅山峒和崆峒山相去甚遠。',{峒:[2101,2]});
+check('浩亹和亹亹不倦。',{亹:[486,1311,1311]});
+check('金石之音，器物之冠。',{冠:[2652]});
+
+
+// 校記只提示，不改字、不替換路徑。原字、手選與出處在表格中保持一致。
+for(const [word,[pos,kind,why,source,edits]]of Object.entries(W.cautions)){
+ const b=annotate(word),row=b.rows[pos],fields=a.readingFields(b,pos);
+ assert.equal(row.caution?.text,word,word);
+ assert.equal(fields[1],row.z);
+ assert.equal(fields[12],kind);
+ assert.equal(fields[13],word);
+ assert.equal(fields[14],why);
+ if(source)assert.equal(fields[16],W.sources[source][1]);
+ assert.equal(!!edits,kind==='核字');
+ for(const [before,after]of Object.entries(edits||{})){
+  const text=word.slice(0,pos)+before+word.slice(pos+1);
+  const spell=annotate(text);
+  assert.equal(spell.rows[pos].caution.edit,after);
+  assert.equal(spell.text,text);
+  const corrected=annotate(word.slice(0,pos)+after+word.slice(pos+1));
+  assert(!corrected.rows[pos].caution);
+  assert.equal(corrected.missing,0);
+ }
+ const other=optionsFor(row).find(p=>p!==row.auto);
+ assert(other&&setReading(row,other),word);
+ assert.equal(a.readingFields(b,pos)[12],'手動');
+ assert(!a.readingFields(b,pos).includes(why));
+}
+for(const text of ['外籍教師','另外藉助字典','強勁的風','勁。椎','外藉，教師','頸椎病']){
+ assert(annotate(text).rows.every(r=>!r.caution),text);
+}
+for(const [text,word,z,sense]of [
+ ['韓國貨幣曾用「圜」。','圜','圜','韓國貨幣'],
+ ['植物的蔓開始攀爬。','蔓','蔓','藤蔓'],
+ ['守將被俘，他遲遲不降。','守將被俘，他遲遲不降','降','歸降'],
+ ['調李將軍所部回防。','調李將軍所部','調','調兵'],
+ ['民警调上海分局工作。','调上海分局','调','調任']
+]){
+ const b=annotate(text),k=b.rows.findIndex(r=>r.z===z),r=b.rows[k],fields=a.readingFields(b,k);
+ assert.equal(fields[12],'語境選讀');
+ assert.equal(fields[13],word);
+ assert.equal(a.labelForOption(r.auto,r),sense);
+ assert.equal(r.cue.from+r.cue.position,k);
+ assert.equal(b.text.slice(b.rows[r.cue.from].start,b.rows[r.cue.to-1].end),word);
+ assert.match(fields[16],/^https:\/\//);
+}
+for(const [text,z,key]of [['韓國貨幣圖案描繪圜丘','圜',632002],['植物園內有蔓菁','蔓',536016]]){
+ const r=annotate(text).rows.find(r=>r.z===z);
+ assert.equal(entryKey(r.choice),key,text);
+ assert.notEqual(r.cue?.mode,'context',text);
+}
+{
+ const b=annotate('句鑃'),p=b.rows[1].choice,fields=a.readingFields(b,1);
+ assert.equal(b.missing,0);
+ assert.equal(entryKey(p),2762002);
+ assert.equal(p.z,'鑃');
+ assert.equal(p.w,'銚');
+ assert.equal(p.m.cutAt,'鑃');
+ assert.equal(p.m.cut,'徒弔');
+ assert.equal(a.X[p.i][2],p.m.cut);
+ const [top,bottom]=p.m.split;
+ assert.equal(a.head(top,1),'徒');
+ assert.equal(a.head(bottom,1),'弔');
+ assert.equal(a.X[top][3],a.X[p.i][3]);
+ assert.equal(a.X[bottom][8],a.X[p.i][8]);
+ assert.equal(a.X[bottom][5],a.X[p.i][5]);
+ assert.equal(fields[18],'鑃');
+ assert.equal(a.modernOf(p)[0],'diào');
+ assert.equal(a.modernOf(p)[1],'diu6');
+}
+
+
 console.log('句例',cases,'指定讀音',marks);
 for(const s of ['学而时习之，不亦说乎？','行行重行行','好好學習','銀行行長步行','天々向上','頭髮與發行','頭髮與发型','𬭊𨧀〇']){
  const b=annotate(s);
