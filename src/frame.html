@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#fbf8f1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
-<meta name="description" content="查《廣韻》小韻、反切與中古擬音，按詞義為詩文逐字注音，核對書證並匯出音標。">
+<meta name="description" content="查《廣韻》小韻、反切與中古擬音，為日常文字和古典詩文逐字注音，核對書證並匯出音標。">
 <title>中古漢語</title>
 <script>
 (()=>{try{const t=localStorage.getItem('guangyun.appearance');
@@ -31,15 +31,16 @@
       </form>
       <p id="queryHint" role="status" hidden>請輸入漢字或 Unicode 碼位，如 U+884C。</p>
     </div>
-    <div id="examples" role="group" aria-label="查字和詩文示例">
+    <div id="examples" role="group" aria-label="查字、例句與詩文">
       <div class="sample-words">
         <span>示例</span>
         <button type="button" data-sample="glyph"></button>
         <button type="button" data-sample="word"></button>
-        <button type="button" data-contents aria-haspopup="dialog">全部篇目</button>
+        <button type="button" data-contents aria-haspopup="dialog">全部示例</button>
         <button type="button" data-shuffle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L4 9m0-5v5h5M4 14a8 8 0 0 0 14 3l2-2m0 5v-5h-5"/></svg>換一組</button>
       </div>
       <div class="sample-lines" aria-live="polite" aria-atomic="true">
+        <button type="button" data-sample="daily"></button>
         <button type="button" data-sample="verse"></button>
         <button type="button" data-sample="prose"></button>
       </div>

@@ -21,11 +21,13 @@
 
 ## 詞例與今音
 
+[CPP 多音字資料集](https://github.com/X-CCS/g2pM/tree/880514b542a259cf4b15cb0bd1c1f980bd6515f8/data)用於開發時的錯例分析與離線對照，詳見[原論文](https://arxiv.org/abs/2004.03136)及[測試說明](CONTRIBUTING.md#重現現代多音字對照)。正式測試只讀本機的測試檔。倉庫與發行包不附原語料、標注或模型。
+
 [版本索引](data/W/refs.json)記錄檔案路徑與提交版本。詞形經歸併、分詞和逐位比對，保留命中的字位、指定字次、所用記音、資料行號或經換算的詞界權重。輸入法詞表用於辨義和詞界，不提供本專案的中古音值。
 
 | 材料 | 採用方式與授權 |
 | --- | --- |
-| [mozillazg · phrase-pinyin-data](https://github.com/mozillazg/phrase-pinyin-data/tree/99b9fa87503f6598c94dd7c083c170b71675410b) | 詞語拼音，MIT。上游列有多種詞典來源，保留 [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) 署名，© CC-CEDICT contributors，衍生詞例索引依 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供 |
+| [mozillazg · phrase-pinyin-data](https://github.com/mozillazg/phrase-pinyin-data/tree/99b9fa87503f6598c94dd7c083c170b71675410b) | 詞語拼音，MIT。上游列有多種詞典來源，另按行引用 [cc_cedict.txt](https://github.com/mozillazg/phrase-pinyin-data/blob/99b9fa87503f6598c94dd7c083c170b71675410b/cc_cedict.txt)。[CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) © CC-CEDICT contributors，衍生詞例索引依 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供 |
 | [小麥注音 McBopomofo](https://github.com/openvanilla/McBopomofo/blob/be42b296b2c1b1b88af8d5cc16592ea4b02a35c7/Source/Data/BPMFMappings.txt) | Mengjuei Hsieh 等，選讀字位的注音對照，MIT |
 | [結巴分詞](https://github.com/fxsjy/jieba) | Sun Junyi，詞頻換算為詞界權重，MIT |
 | [CanCLID 粵語詞表](https://github.com/CanCLID/rime-cantonese-upstream/tree/be63f55cd92ec1703ceb50de0713013d0a01cab8)及 [Rime Cantonese](https://github.com/rime/rime-cantonese/blob/9e609bae850c82f83d66e7ce11646bb63ec66cb4/jyut6ping3.chars.dict.yaml) | CanCLID，摘取字音、按義重排及比對詞組，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

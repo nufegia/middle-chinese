@@ -261,6 +261,9 @@ function prefer(row){
  const ref=row.ref;
  return findKey(ref,W.pref[row.norm])||ref.paths[0]||null;
 }
+// 「認為｜孩子們」「稱為｜世界第一」中的動詞已完整，不能讓右側較長的
+// 「為孩子們」「為世界」反過來改讀。只保護已命中詞例的字位，不據單字推音。
+const weiVerbs=new Set('认为 以为 成为 作为 视为 称为 改为 转为 设为 列为 评为 译为 变为 判为 化为 定为 誉为 写为 称之为 被誉为'.split(' '));
 function readRun(rows,left,right){
  if(right-left===1)return;
  const n=right-left,terms=termKeys(),score=new Float64Array(n+1),words=new Array(n),chosen=new Array(n),ends=new Int32Array(n);
@@ -272,6 +275,9 @@ function readRun(rows,left,right){
   for(let g=f;g<Math.min(f+W.limit,n);g++){
    const r=rows[left+g];s+=r.norm;literal+=r.z;
    if(g===f)continue;
+   // 「可以｜為你」「工作｜為我們」的左詞已完整，避開跨界的動詞。
+   if(f&&((s==='以为'&&rows[left+f-1].norm==='可')||
+          (s==='作为'&&'工合创'.includes(rows[left+f-1].norm))))break;
    const key=Object.hasOwn(W.lex,s)?W.lex[s]:null;
    const fixed=Object.hasOwn(W.fixed,s)?W.fixed[s]:null,known=terms.get(s);
    if(!fixed&&!known&&key===null)continue;
@@ -284,35 +290,75 @@ function readRun(rows,left,right){
   }
   words[f]=list;
  }
- const align=new Int32Array(n),inside=new Uint8Array(n);
+ const align=new Int32Array(n),inside=new Uint8Array(n),owner=new Array(n);
  for(let pos=0;pos<n;pos=ends[pos])if(chosen[pos]){
   align[pos]=chosen[pos].g;
   inside.fill(1,pos+1,chosen[pos].g);
+  owner.fill(chosen[pos],pos,chosen[pos].g);
  }
+ const dictionary=new Array(n);
  for(let pos=0;pos<n;pos++){
   if(!words[pos])continue;
   for(const w of words[pos]){
    const whole=align[w.f]===w.g;
    // 避開「伯樂｜音樂」中跨越詞界的「樂音」，保留詞內有效的短例。
-   if(!whole&&w.length===2&&inside[w.f]&&align[w.f+1])continue;
+   if(!whole&&w.length===2&&inside[w.f]){
+    if(align[w.f+1])continue;
+    // 「校長｜發」已取職位義，不能再用「長髮」的另一半把「发」讀成頭髮。
+    const leftWord=owner[w.f];
+    const anchor=leftWord.fixed?.find(([k])=>leftWord.f+k===w.f);
+    if(anchor&&w.fixed?.some(([k,key])=>k===0&&key!==anchor[1]))continue;
+   }
+   // 「執行｜長髮」「看店｜鋪床」兩段都有明確字義。三字短例不可只取
+   // 相鄰詞的第一個字，將其中一段拆散，例如誤取「執行長」或「看店鋪」。
+   if(!whole&&w.length===3){
+    const first=owner[w.f],last=owner[w.g-1];
+    if(first?.f===w.f&&first.g===w.g-1&&first.fixed&&last?.fixed?.some(([n])=>n===0))continue;
+   }
    const bonus=w.f===0&&w.g===n?5:whole?4:0;
-   const apply=(k,code,base,mode,note=0,other='',strict=false)=>{
+   const apply=(k,code,base,mode,note=0,other='')=>{
     const row=rows[left+pos+k];
+    if(!k&&row.norm==='为'&&row.cue?.mode==='fixed'&&row.cue.from<left+pos){
+     const start=row.cue.from-left;
+     const verb=normalizeWord(row.cue.text).slice(0,pos-start+1);
+     if(weiVerbs.has(verb))return;
+    }
     const p=findKey(other?profile(other):row.ref,code);
     if(!p)return;
     const exact=entryKey(p)===code;
-    if(!exact&&(strict||row.z==='發'||row.z==='髮'||row.z==='鍾'||row.z==='鐘'||row.z==='雲'||row.z==='裡'))return;
+    if(!exact&&(mode==='word'||row.z==='發'||row.z==='髮'||row.z==='鍾'||row.z==='鐘'||row.z==='雲'||row.z==='裡'))return;
     // 同層先取較完整的詞例，避免「教學生」蓋過「教學生涯」。
     // 任何長度的詞典詞形都不能蓋過有字條或義項的短例。
     const rank=base+w.length*(mode==='word'?3:7)+bonus+(exact?1:0)+(note&&W.notes[note][1]?2:0);
+    const cue={p,mode,rank,note,other,position:k,text:w.literal,from:left+pos,to:left+w.g};
+    if(mode==='word'){
+     const prior=dictionary[pos+k];
+     if(!prior||prior.rank<rank)dictionary[pos+k]=cue;
+     return;
+    }
     if(row.cue&&row.cue.rank>=rank)return;
-    row.cue={p,mode,rank,note,other,position:k,text:w.literal,from:left+pos,to:left+w.g};
+    row.cue=cue;
     row.auto=p;
    };
    if(w.fixed)for(const [k,code,note,other]of w.fixed)apply(k,code,57,'fixed',note,other);
    if(w.known)for(const [k,code,text,z]of w.known)apply(k,code,(text===w.literal&&z===rows[left+pos+k].z)?55:53,'term');
-   if((whole||(w.f===0&&w.g===n))&&Array.isArray(w.key))for(let j=1;j<w.key.length;j+=2)apply(w.key[j],w.key[j+1],15,'word',0,'',true);
+   // 長詞可能只註明一處。可由同一詞的首部或尾部補齊其他字次，
+   // 但不可把兩個詞的首尾拼成新詞。
+   const outer=owner[pos];
+   const within=outer&&(outer.fixed||outer.known)&&w.g<=outer.g&&(w.f===outer.f||w.g===outer.g);
+   if((whole||within||(w.f===0&&w.g===n))&&Array.isArray(w.key)){
+    for(let j=1;j<w.key.length;j+=2)apply(w.key[j],w.key[j+1],15,'word');
+   }
   }
+ }
+ for(let j=0;j<n;j++){
+  const d=dictionary[j];
+  if(!d)continue;
+  const row=rows[left+j],c=row.cue;
+  // 有明確義項時不得易讀。字次相同且整詞有據時，保留較完整的出處。
+  if(c&&(c.other||c.p!==d.p||c.from<d.from||c.to>d.to||c.to-c.from>=d.to-d.from))continue;
+  if(c&&W.notes[c.note]?.[2]&&!W.notes[c.note][1])d.note=c.note;
+  row.cue=d;row.auto=d.p;
  }
 }
 // 對聯、跨分句的用典。只在編定句讀的位置接受標點，保留原文的行款。
@@ -346,6 +392,63 @@ function readAcross(rows){
  }
 }
 
+// 數字不併入漢字串。「第 12 行」等用量詞例的字次，保留原數字作為選讀依據。
+// 不跨過標點、換行或英數代號，也不把「一行人」「五行」「只要」拆開。
+const countedWords={行:'一行字',只:'一只',卷:'第二卷',重:'第一重',种:'一种',幢:'一幢',假:'两天假'};
+function countMatch(row,example,from,to,text){
+ const mark=W.fixed[example]?.find(([pos])=>arr(example)[pos]===row.norm);
+ if(!mark)return;
+ const [,code,note]=mark,p=findKey(row.ref,code);
+ if(!p||entryKey(p)!==code)return;
+ row.cue={mode:'count',p,note,text,from,to,position:to-from-1};
+ row.auto=p;
+}
+function readCounts({rows,leading,text:original}){
+ const space=s=>/^[ \t\u3000]{0,3}$/u.test(s);
+ for(let k=0;k<rows.length;k++){
+  const row=rows[k],z=row.norm,example=countedWords[z];
+  // 有量值和長度單位才拆開職銜讀法，如「全線總長 12 公里」。
+  if(z==='长'&&rows[k-1]?.norm==='总'&&space(rows[k-1].after)){
+   const m=/^[ \t\u3000]*(?:是|為|为|約|约|達|达)?[ \t\u3000]*[0-9０-９一二三四五六七八九十百千万萬两兩零〇]{1,12}(?:[.．點点][0-9０-９一二三四五六七八九零〇]{1,4})?[ \t\u3000]*(?:公里|英里|千米|公尺|公分|毫米|厘米|米|丈|尺|里|km\b|m\b)/iu.exec(original.slice(row.end,row.end+32));
+   if(m)countMatch(row,'总长度',k-1,k+1,original.slice(rows[k-1].start,row.end)+m[0]);
+   continue;
+  }
+  if(!example||row.ref.nsounds<2)continue;
+  const days=z==='假'&&rows[k-1]?.norm==='天'&&space(rows[k-1].after);
+  if(z==='假'&&!days)continue;
+  let from=k-(days?1:0),suffix='';
+  const gap=from?rows[from-1].after:leading;
+  const digits=/(?:^|[^\p{L}\p{N}_.+－-])([0-9０-９]{1,10})[ \t\u3000]{0,3}$/u.exec(gap);
+  if(!digits){
+   const first=from;
+   while(from>0&&first-from<12&&space(rows[from-1].after)&&/^[一二三四五六七八九十百千万两零〇几]$/u.test(rows[from-1].norm))from--;
+   if(from===first)continue;
+  }
+  const ordinal=from>0&&rows[from-1].norm==='第'&&(digits?
+   /^[ \t\u3000]{0,3}[0-9０-９]+[ \t\u3000]{0,3}$/u.test(gap):space(rows[from-1].after));
+  if(ordinal)from--;
+  for(let i=k+1;i<Math.min(k+5,rows.length)&&space(rows[i-1].after);i++)suffix+=rows[i].norm;
+  const line=z==='行'&&/^(?:字|诗|文字|文本|代码|数据|记录|空格|日志|标题|正文|内容|表格|汉字)/u.test(suffix);
+  const kind=z==='种'&&/^(?:花|树|蔬菜|菜|水果|地形)/u.test(suffix);
+  if(row.cue){
+   // 只容許明確的計數語境消除相鄰誤配，例如「第十五行」「兩種花」。
+   const w=normalizeWord(row.cue.text);
+   if(!(w==='五行'&&(ordinal||line))&&!(kind&&w.startsWith('种')))continue;
+  }
+  if(z==='行'){
+   const multiple=digits||k-from>1||!['一','五'].includes(rows[k-1]?.norm);
+   if(!line&&!ordinal&&!(multiple&&(!suffix||/^(?:有|是|的|中|就|即可|以内|以上|以下)/u.test(suffix))))continue;
+   if(/^(?:星|业|程|李|动|人|走|为|政|军|驶)/u.test(suffix))continue;
+  }
+  if(z==='只'&&(/^(?:卖|售|剩|能|要|限|用|需|是|有|好|得|收|支持|提供|允许|开|到|花了|去|看)/u.test(suffix)||digits?.[1].length>3))continue;
+  if(z==='卷'&&!ordinal&&!/^(?:本|书|文集|全集|小说|史书)/u.test(suffix))continue;
+  if(z==='重'&&!ordinal&&!/^(?:天|门|奏|保险|验证|认证|保障|身份|身分|含义|意义|打击|关卡)/u.test(suffix))continue;
+  if(z==='种'&&!kind)continue;
+  if(z==='幢'&&!/^(?:楼|房|大楼|大厦|建筑|公寓|别墅)/u.test(suffix))continue;
+  const text=(ordinal?'第':'')+(digits?digits[1]:rows.slice(from+Number(ordinal),days?k-1:k).map(r=>r.z).join(''))+(days?'天':'')+row.z;
+  countMatch(row,example,from,k+1,text);
+ }
+}
 function annotate(text){
  const book=scanText(text),rows=book.rows;
  for(let first=0;first<rows.length;){
@@ -355,6 +458,7 @@ function annotate(text){
   first=last;
  }
  readAcross(rows);
+ readCounts(book);
  let multi=0,other=0,missing=0;
  for(const row of rows){
   if(!row.auto)row.auto=prefer(row);
@@ -800,7 +904,16 @@ function dictionaryRows(pushed){
 }
 
 
-const proofModes={term:'詞例',fixed:'按義選讀',word:'詞典選讀'};
+const proofModes={term:'詞例',fixed:'按義選讀',word:'詞典選讀',count:'數量搭配'};
+// 句中只給自動命中的字次加短釋。備選和手動改讀仍依各自的字條。
+function cueLabel(row,p){
+ const c=row.cue;
+ if(!c||p!==row.auto)return '';
+ const label=W.notes[c.note]?.[2];
+ if(label)return label;
+ // 例如「藥鋪」和「上鋪」同讀。詞典只給字音時，用命中的詞例辨讀。
+ return (c.mode==='word'||c.mode==='term')&&arr(c.text).length<=5?c.text:'';
+}
 function positionInfo(row,source=false,proof=false){
  const cue=row.cue,p=row.choice;
  if(!p)return '字表未收';
@@ -958,7 +1071,7 @@ function changePage(dir){
  $('reader').scrollIntoView({block:'start'});releaseFocus();rememberReader();saveReader();
 }
 function labelForOption(p,row){
- const top=readingSense(p)||senseOf(p);
+ const top=cueLabel(row,p)||readingSense(p)||senseOf(p);
  if(p===row.auto&&row.cue?.other&&row.z!==p.z)return top.includes(p.z)?top:'「'+p.z+'」'+top;
  // 同音合併字仍能按字形切換，如「发」的「發」與「髮」。
  const shared=row.ref.list.find(g=>g.i===p.i)?.paths.length>1;
@@ -1140,7 +1253,8 @@ function readingFields(b,n){
  const refs=wordSources(r);
  const cite=refs.length?refs.map(s=>s.label+' '+s.value+'（第 '+s.line+' 行）').join('、'):src?.[0]||(!auto?'手動選讀':c?.mode==='word'?'詞典搭配':c?'詞例選讀':'');
  const url=refs.length?refs.map(s=>s.url).join(' | '):src?.[1]||(auto&&c?.mode==='word'?'https://github.com/mozillazg/phrase-pinyin-data':auto?m.use?.ext?.[1]||m.urls?.[0]?.[1]||'':'');
- return [n+1,b.text.slice(r.start,r.end),p?.w||'',a?'['+a.ipa+']':'',a?cut(p.i):'',gy?p.i:'',gy?a.rh:'',gy?p.j:'',a?.initial||'',a?.final||'',a?.tone||'',p?tagFor(p):'未收',!p?'':!auto?'手動':refs.length>1?'詞典互校':c?proofModes[c.mode]:r.ref.nsounds>1?'常讀':'字條',auto&&c?c.text:'',note?.[0]||(p?senseOf(p):''),cite,url,m.cut?m.cut+'切':'',m.cut?(m.cutAt||m.via||p.z):'',p?.s||'',shortNote(m.use?.why||p?.n||''),p&&gy?links.yt+'dzih/'+p.id+'/':''];
+ const explanation=note?.[0]||(p?(cueLabel(r,p)||readingSense(p)||senseOf(p)):'');
+ return [n+1,b.text.slice(r.start,r.end),p?.w||'',a?'['+a.ipa+']':'',a?cut(p.i):'',gy?p.i:'',gy?a.rh:'',gy?p.j:'',a?.initial||'',a?.final||'',a?.tone||'',p?tagFor(p):'未收',!p?'':!auto?'手動':refs.length>1?'詞典互校':c?proofModes[c.mode]:r.ref.nsounds>1?'常讀':'字條',auto&&c?c.text:'',explanation,cite,url,m.cut?m.cut+'切':'',m.cut?(m.cutAt||m.via||p.z):'',p?.s||'',shortNote(m.use?.why||p?.n||''),p&&gy?links.yt+'dzih/'+p.id+'/':''];
 }
 // The preview, TSV clipboard text and CSV file share the same readout for each character.
 function asTable(b,clipboard=false){
@@ -1203,6 +1317,16 @@ function readerAction(d,t){
  if('sample'in d){readSample(currentSamples[d.sample]);return true}
  if('shuffle'in d){drawExamples();return true}
  if('contents'in d){showContents();return true}
+ if('samplesView'in d){
+  for(const tab of dlg.querySelectorAll('[data-samples-view]')){
+   const active=tab===t;
+   tab.setAttribute('aria-pressed',String(active));
+   $(tab.getAttribute('aria-controls')).hidden=!active;
+  }
+  $('sheetBody').scrollTop=0;
+  return true;
+ }
+ if('daily'in d){readSample(samplePools.daily[+d.daily]);return true}
  if('work'in d){readSample(readings[+d.work]);return true}
  if('backText'in d){resumeReader(backTo,true);return true}
  if(!book)return false;
@@ -1954,14 +2078,14 @@ function getArchiveRows(section){
    if(!memo.has(word))memo.set(word,annotate(word));
    const r=memo.get(word).rows[pos],p=r.choice;
    const {i,z:sourceZ,w,j}=p,z=r.z,g=profile(sourceZ).list.find(a=>a.i===i);
-   const m=modernOf(p), [note,key]=W.notes[r.cue?.note||0]||[],tags=Array.from(kinds);
+   const m=modernOf(p), [note,key,label]=W.notes[r.cue?.note||0]||[],tags=Array.from(kinds);
    const info=key?W.sources[key]:null;
    const sense=note?.replace(/。$/u,'')||senseOf(p);
    if(r.ref.nsounds>1||r.cue?.other)tags.push('many');
    if(g.paths.length>1)tags.push('shared');
    if(p.v==='擬讀')tags.push('borrow');
    if(r.cue?.other)tags.push('alias');
-   pushed({z,i,j,w,p,word,pos,sense,tags,info,sourceZ},[word,normalizeWord(word),z,w,sourceZ,sense,info?.[0],cut(i),toneRow(i)[0],m[0],m[1],...stdName(z)]);
+   pushed({z,i,j,w,p,word,pos,sense,tags,info,sourceZ},[word,normalizeWord(word),z,w,sourceZ,sense,label,info?.[0],cut(i),toneRow(i)[0],m[0],m[1],...stdName(z)]);
   }
   rows.sort((a,b)=>Number(b.tags.includes('alias'))-Number(a.tags.includes('alias'))||Number(b.tags.includes('lines'))-Number(a.tags.includes('lines'))||Number(!!b.info)-Number(!!a.info));
   rows.forEach((row,index)=>row.key=String(index));
@@ -2320,6 +2444,25 @@ function commitLive(explicit=false){
 }
 // 篇目按體裁排。每項依次為篇名、時代、作者、首頁摘句、讀文、原典頁名。
 // 摘句只供辨認。輸入欄、選讀、複製和下載共用同一份正文。
+// 自撰現代短句。與有出處的詩文分列，供逐字對讀。
+const everyday=[
+ ["編輯文件","行","請改第 12 行，換行後再執行。"],
+ ["試聽音樂","調","請先調低音量，再聽這段曲調。"],
+ ["寄包裹","重","請重新稱一下，看看有多重。"],
+ ["上課","好","這門課很好學，他也很好學。"],
+ ["訂位","空","店裡有空調，也有空位。"],
+ ["聽講座","曾、參","他曾參加一場談曾參的講座。"],
+ ["看店","看","她在看書，我在看店。"],
+ ["買衣服","長","孩子長高了，褲子還是太長。"],
+ ["上下班","行","她在銀行上班，每天步行回家。"],
+ ["聽歌","樂","聽完這首樂曲，她很快樂。"],
+ ["簡體字","发","她剪完头发，给我发了张照片。"],
+ ["清點訂單","數","請數一數訂單的數量。"],
+ ["看雪","著","她穿著外套，看著窗外的雪。"],
+ ["家務","釘","把那枚釘子釘進木板。"],
+ ["整理資料","卷、捲","請把問卷捲起來。"],
+ ["寫信","為","我曾為她寫信，後來我們成為朋友。"]
+];
 const library=[
  ['唐詩',[
   ['春曉','唐','孟浩然','春眠不覺曉，處處聞啼鳥。','春眠不覺曉，處處聞啼鳥。\n夜來風雨聲，花落知多少？','春曉_(孟浩然)'],
@@ -2365,12 +2508,13 @@ const readings=library.flatMap(([section,works])=>works.map(([title,era,author,l
 const readingByText=new Map(readings.map(item=>[item.text,item]));
 const samplePools={
  glyph:arr('行樂重長和數書風山月清春'),
- word:['音樂與快樂','銀行行長','行行重行行','長安','好學','一行白鷺','春風又綠','山重水複','讀書','白髮','明月松間照','知者樂水'],
+ word:['音樂與快樂','銀行行長','校長校對','重新稱重','好學','一行白鷺','調查問卷','山重水複','教練教我','理髮店','測量體重','知者樂水'],
+ daily:everyday.map(([title,focus,text])=>({title,focus,text})),
  verse:readings.filter(r=>r.section!=='古文選段'),
  prose:readings.filter(r=>r.section==='古文選段')
 };
 // 每類抽完才重排，同一分頁重新整理也接著上次的次序。只存序號。
-const drawKey='guangyun.samples.1';
+const drawKey='guangyun.samples.2';
 let sampleState={},currentSamples=null;
 function drawExamples(){
  if(!currentSamples){
@@ -2399,6 +2543,10 @@ function drawExamples(){
  for(const button of $('examples').querySelectorAll('[data-sample]')){
   const item=currentSamples[button.dataset.sample];
   if(typeof item==='string')button.textContent=item;
+  else if(item.focus){
+   button.innerHTML=`<span class="sample-line">${esc(item.text)}</span><span class="sample-credit">現代例句 · ${esc(item.focus)}</span>`;
+   button.title='試讀「'+item.focus+'」在句中的不同用法';
+  }
   else{
    button.innerHTML=`<span class="sample-line">${esc(item.lead)}</span><span class="sample-credit">${esc(item.author)}《${esc(item.title)}》</span>`;
    button.title='讀'+item.section+' · '+item.title;
@@ -2406,6 +2554,10 @@ function drawExamples(){
  }
 }
 function showContents(){
+ const daily=samplePools.daily.map(({title,focus,text},i)=>`<button type="button" data-daily="${i}">
+  <span><b>${esc(title)}</b><small>${esc(focus)}</small></span>
+  <span>${esc(text)}</span>${icon('right')}
+ </button>`).join('');
  const content=library.map(([section])=>{
   const items=readings.map((item,i)=>item.section!==section?'':`<button type="button" data-work="${i}">
    <span><b>${esc(item.title)}</b><small>${esc(item.era)}${item.author?' · '+esc(item.author):''}</small></span>
@@ -2413,7 +2565,13 @@ function showContents(){
   </button>`).join('');
   return `<section><h3>${section}</h3>${items}</section>`;
  }).join('');
- modal('詩文篇目',content,'contents');
+ modal('例句與詩文',`
+  <div class="index-tabs" role="group" aria-label="示例類別">
+   <button type="button" data-samples-view aria-controls="modernSamples" aria-pressed="true">現代例句<span>${everyday.length}</span></button>
+   <button type="button" data-samples-view aria-controls="classicSamples" aria-pressed="false">古典詩文<span>${readings.length}</span></button>
+  </div>
+  <section id="modernSamples">${daily}</section>
+  <div id="classicSamples" hidden>${content}</div>`,'contents');
 }
 function readSample(item){
  if(!item)return;
