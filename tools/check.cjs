@@ -842,9 +842,9 @@ for(const [i,r] of Object.entries({...a.X,...a.Q})){
  const value=a.readPlan(i);
  assert.equal(value.ipa,r[0],i);
  assert.equal(value.combined,r[0],i);
- assert.match(value.v,/^[jwɥɹʋ]?[ieuoaɒəɛ][iumnptkŋ]?$/u,i);
+ assert.match(value.v,/^[jwɥɰʋ]?[ieuoaɒəɛ][iumnptkŋ]?$/u,i);
  if(value.initial==='影')assert(value.ipa.startsWith('ʔ'),i);
- if(value.group==='B')assert.equal(value.v[0],value.hu==='開'?'ɹ':'ʋ',i);
+ if(value.group==='B')assert.equal(value.v[0],value.hu==='開'?'ɰ':'ʋ',i);
  if(a.X[i]){
   finals.add(value.v);
   if(value.initial==='影')categories.影++;
@@ -857,7 +857,7 @@ assert.deepEqual(categories,{A:159,B開:164,B合:43,影:228});
 // 同字異切、字書補讀均按記錄查表。諄 A 也有 [ʋ]，不能憑介音推斷重紐類別。
 for(const [i,final,ipa]of [
  ['1207','支B合','kʰʋɛ˧˥'],['1244','支B合','ɡʋɛ˩˧'],['449','諄A','kʋən˥'],
- ['b5069','侵B','kʰɹim˥˧'],['b6711','術','hʋət˥']
+ ['b5069','侵B','kʰɰim˥˧'],['b6711','術','hʋət˥']
 ]){
  const value=a.readPlan(i);
  assert.equal(value.final,final,i);
@@ -865,21 +865,21 @@ for(const [i,final,ipa]of [
 }
 // 八元音、五介音。查字、連讀及逐字匯出須一致。
 for(const [text,expected] of [
- ['卑碑葵逵一乙','pjɛ˥ pɹɛ˥ ɡɥə˩ ɡʋə˩ ʔit˥ ʔɹit˥'],
- ['蜜密頻貧','mit˩ mɹit˩ bin˩ bɹin˩'],
- ['巾麇均君','kɹin˥ kʋin˥ kʋən˥ kɥən˥'],
+ ['卑碑葵逵一乙','pjɛ˥ pɰɛ˥ ɡɥə˩ ɡʋə˩ ʔit˥ ʔɰit˥'],
+ ['蜜密頻貧','mit˩ mɰit˩ bin˩ bɰin˩'],
+ ['巾麇均君','kɰin˥ kʋin˥ kʋən˥ kɥən˥'],
  ['飛霏肥微','pʋi˥ pʰʋi˥ bʋi˩ mʋi˩'],
- ['機歸龜','kɹi˥ kʋi˥ kʋə˥'],
+ ['機歸龜','kɰi˥ kʋi˥ kʋə˥'],
  ['嬀媧','kʋɛ˥ kwɛ˥'],
- ['毅藝胃衞','ŋɹi˧˩ ŋjɛi˧˩ ɦʋi˧˩ ɦɥɛi˧˩'],
- ['臻櫛諄術','ʈʂɹən˥ ʈʂɹət˥ tɕʋən˥ ʑʋət˩'],
- ['依威幽妖音乙','ʔɹi˥ ʔʋi˥ ʔɹu˥ ʔɹɛu˥ ʔɹim˥ ʔɹit˥'],
- ['幽黝幼','ʔɹu˥ ʔɹu˧˥ ʔɹu˥˧'],
- ['揿撳搇','kʰɹim˥˧ kʰɹim˥˧ kʰɹim˥˧'],
+ ['毅藝胃衞','ŋɰi˧˩ ŋjɛi˧˩ ɦʋi˧˩ ɦɥɛi˧˩'],
+ ['臻櫛諄術','tʃɰən˥ tʃɰət˥ tɕʋən˥ ʑʋət˩'],
+ ['依威幽妖音乙','ʔɰi˥ ʔʋi˥ ʔɰu˥ ʔɰɛu˥ ʔɰim˥ ʔɰit˥'],
+ ['幽黝幼','ʔɰu˥ ʔɰu˧˥ ʔɰu˥˧'],
+ ['揿撳搇','kʰɰim˥˧ kʰɰim˥˧ kʰɰim˥˧'],
  ['書卷','ɕjo˥ kʋɛn˥˧'],['卷舒','kʋɛn˧˥ ɕjo˥'],
  ['該雞恢睽','kəi˥ kei˥ kʰwəi˥ kʰwei˥'],
- ['樓聊幽憂腰妖','ləu˩ leu˩ ʔɹu˥ ʔju˥ ʔjɛu˥ ʔɹɛu˥'],
- ['冬江鍾高鉤','toŋ˥ kɹoŋ˥ tɕjoŋ˥ kɒu˥ kəu˥']
+ ['樓聊幽憂腰妖','ləu˩ leu˩ ʔɰu˥ ʔju˥ ʔjɛu˥ ʔɰɛu˥'],
+ ['冬江鍾高鉤','twoŋ˥ koŋ˥ tɕjoŋ˥ kɒu˥ kəu˥']
 ]){
  const b=annotate(text),sounds=expected.split(' ');
  assert.equal(asText(b),sounds.map(s=>'['+s+']').join(' '),text);
