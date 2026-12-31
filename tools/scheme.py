@@ -78,7 +78,7 @@ def scheme(text):
                 check(len(set(high)) == 19 and set(high) <= set(initial), "聲母清濁")
                 low = [z for z in initial if z not in high]
             output.append("<p>" + escape(block) + "</p>")
-    check(len(sections) == 4 and len(initial) == 38 and len(set(initial.values())) == 37, "章節或聲母")
+    check(len(sections) == 4 and len(initial) == 38 and len(set(initial.values())) == 36, "章節或聲母")
     check(len(final) == len(set(final.values())) == 162 and len(set(groups.values())) == 16, "韻母或攝")
     check(sum("B" in name for name in final) == 19, "重紐 B 類韻母")
     check(len(low) == 19 and set(tones) == set("平上去入"), "清濁或聲調")

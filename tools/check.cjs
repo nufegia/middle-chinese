@@ -277,7 +277,9 @@ check('一行白鷺上青天，一行人去銀行。',{行:[852,887,852]});
 check('同學們說起遊說與傳說，不亦說乎？',{說:[3511,2393,3511,'3507.悅']});
 check('樂評與樂壇，歡樂。',{樂:[3267,3267,3572]});
 check('發展、頭髮、发际线和发布会。',{发:['3363.髮','3363.發']});
-check('大夫看病，士大夫論道。',{大:[2427,2832]});
+check('大夫看病，士大夫論道。',{大:[2427,2427]});
+check('计算粗布面积，拼字游戏，焊了铁架。',{计:[2369],算:[2660],粗:[293],拼:[938],焊:[2634]});
+check('計算大小與價值，街上率領眾人。',{算:[2660],大:[2427],值:[2252],街:[323],率:[3310]});
 check('彭蠡、范蠡，亦及芍陂。',{蠡:[1393,1393],芍:[3556]});
 check('十年樹木，百年樹人。以人為鏡。',{為:[89]});
 check('風聲雨聲讀書聲，舉酒屬客。',{屬:[3244]});
@@ -840,7 +842,7 @@ for(const [i,r] of Object.entries({...a.X,...a.Q})){
  const value=a.readPlan(i);
  assert.equal(value.ipa,r[0],i);
  assert.equal(value.combined,r[0],i);
- assert.match(value.v,/^(?:[jwɥɹʋ]?[ieuoaɑəɛʌ][iumnptkŋ]?|uo[iŋk])$/u,i);
+ assert.match(value.v,/^[jwɥɹʋ]?[ieuoaɒəɛ][iumnptkŋ]?$/u,i);
  if(value.initial==='影')assert(value.ipa.startsWith('ʔ'),i);
  if(value.group==='B')assert.equal(value.v[0],value.hu==='開'?'ɹ':'ʋ',i);
  if(a.X[i]){
@@ -861,22 +863,23 @@ for(const [i,final,ipa]of [
  assert.equal(value.final,final,i);
  assert.equal(value.ipa,ipa,i);
 }
-// 九元音、五介音。查字、連讀及逐字匯出須一致。
+// 八元音、五介音。查字、連讀及逐字匯出須一致。
 for(const [text,expected] of [
- ['卑碑葵逵一乙','pjɛ˥ pɹɛ˥ ɡɥə˨ ɡʋə˨ ʔit˥ ʔɹit˥'],
- ['蜜密頻貧','mit˨ mɹit˨ bin˨ bɹin˨'],
+ ['卑碑葵逵一乙','pjɛ˥ pɹɛ˥ ɡɥə˩ ɡʋə˩ ʔit˥ ʔɹit˥'],
+ ['蜜密頻貧','mit˩ mɹit˩ bin˩ bɹin˩'],
  ['巾麇均君','kɹin˥ kʋin˥ kʋən˥ kɥən˥'],
- ['飛霏肥微','pʋi˥ pʰʋi˥ bʋi˨ mʋi˨'],
+ ['飛霏肥微','pʋi˥ pʰʋi˥ bʋi˩ mʋi˩'],
  ['機歸龜','kɹi˥ kʋi˥ kʋə˥'],
  ['嬀媧','kʋɛ˥ kwɛ˥'],
  ['毅藝胃衞','ŋɹi˧˩ ŋjɛi˧˩ ɦʋi˧˩ ɦɥɛi˧˩'],
- ['臻櫛諄術','ʈʂɹən˥ ʈʂɹət˥ tɕʋən˥ ʑʋət˨'],
+ ['臻櫛諄術','ʈʂɹən˥ ʈʂɹət˥ tɕʋən˥ ʑʋət˩'],
  ['依威幽妖音乙','ʔɹi˥ ʔʋi˥ ʔɹu˥ ʔɹɛu˥ ʔɹim˥ ʔɹit˥'],
  ['幽黝幼','ʔɹu˥ ʔɹu˧˥ ʔɹu˥˧'],
  ['揿撳搇','kʰɹim˥˧ kʰɹim˥˧ kʰɹim˥˧'],
  ['書卷','ɕjo˥ kʋɛn˥˧'],['卷舒','kʋɛn˧˥ ɕjo˥'],
- ['該雞恢睽','kʌi˥ kɛi˥ kʰwʌi˥ kʰwɛi˥'],
- ['樓聊幽憂腰妖','lou˨ lɛu˨ ʔɹu˥ ʔju˥ ʔjɛu˥ ʔɹɛu˥']
+ ['該雞恢睽','kəi˥ kei˥ kʰwəi˥ kʰwei˥'],
+ ['樓聊幽憂腰妖','ləu˩ leu˩ ʔɹu˥ ʔju˥ ʔjɛu˥ ʔɹɛu˥'],
+ ['冬江鍾高鉤','toŋ˥ kɹoŋ˥ tɕjoŋ˥ kɒu˥ kəu˥']
 ]){
  const b=annotate(text),sounds=expected.split(' ');
  assert.equal(asText(b),sounds.map(s=>'['+s+']').join(' '),text);
